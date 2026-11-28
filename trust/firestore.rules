@@ -1,0 +1,39 @@
+rules_version = '2';
+// Trust Tracker security rules. Paste into Firebase console → Firestore Database → Rules → Publish.
+// Only verified email addresses listed in config/access can read anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.token.email.lower(); }
+    function acl() { return get(/databases/$(database)/documents/config/access).data; }
+    function isAdmin() { return signedIn() && me() in acl().admins; }
+    function isEditor() { return signedIn() && (me() in acl().editors || me() in acl().admins); }
+    function isMember() { return signedIn() && (me() in acl().viewers || me() in acl().editors || me() in acl().admins); }
+
+    // Invite list. Create it once by hand in the console (SETUP.md step 6); after that, admins edit it in the app.
+    match /config/access { allow read: if isMember(); allow write: if isAdmin(); }
+
+    // The plan content (steps, properties, findings, schematic) as one JSON document.
+    match /plan/{docId} { allow read: if isMember(); allow write: if isAdmin(); }
+
+    // Check-offs, statuses and field edits: one document per item; the writer must stamp their own uid.
+    match /state/{id} { allow read: if isMember(); allow write: if isEditor() && request.resource.data.by == request.auth.uid; }
+
+    // Comments: anyone on the editors list can add; only the author or an admin can delete; nobody can rewrite one.
+    match /comments/{id} {
+      allow read: if isMember();
+      allow create: if isEditor() && request.resource.data.author == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+      allow delete: if isEditor() && (resource.data.author == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    // Tasks people add.
+    match /items/{id} { allow read: if isMember(); allow create: if isEditor() && request.resource.data.by == request.auth.uid; allow update, delete: if isEditor(); }
+
+    // Activity log: append-only, so the history can't be edited or erased from the app.
+    match /activity/{id} { allow read: if isMember(); allow create: if isEditor() && request.resource.data.by == request.auth.uid; allow update, delete: if false; }
+
+    // Display names. Each person can write only their own.
+    match /users/{uid} { allow read: if isMember(); allow write: if isMember() && request.auth.uid == uid; }
+  }
+}
