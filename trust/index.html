@@ -979,12 +979,9 @@ function refreshDrawer() {
   hist.replaceChildren(...(acts.length ? acts.map(a => h("div", { text: nameOf(a.by) + " " + a.text + " this · " + relTime(a.at) })) : [h("div", { text: s.at ? "Last changed by " + nameOf(s.by) + " · " + relTime(s.at) : "No changes yet." })]));
 }
 
-/* ================= Boot (Firebase: email-link sign-in + invite list) ================= */
+/* ================= Boot (Firebase: anyone with the link + an invite code) ================= */
 let rT = null;
 function rerender() { clearTimeout(rT); rT = setTimeout(() => { renderChrome(); render(); refreshDrawer(); }, 30); }
-const LS_EMAIL = "trustTrackerSignInEmail";
-function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function gate(...kids) {
   const g = document.getElementById("gate"); g.replaceChildren(h("div", { class: "gate-card panel" }, ...kids)); g.hidden = false;
   document.getElementById("view").hidden = true; document.getElementById("tabs").replaceChildren();
@@ -999,74 +996,73 @@ function backendReady() {
     setTimeout(() => res(window.TrustBackend || null), 15000);
   });
 }
-function signOutBtn() { return h("button", { class: "btn", text: "Sign out", onclick: () => S.B.auth.signOut() }); }
-
-function signInScreen(msg) {
-  const email = h("input", { type: "email", id: "signin-email", autocomplete: "email", placeholder: "you@example.com", "aria-label": "Email address", value: lsGet(LS_EMAIL) || "" });
-  const status = h("p", { role: "status", text: msg || "" });
-  const send = h("button", { class: "btn primary", type: "submit", text: "Email me a sign-in link" });
-  const form = h("form", { style: "display:flex;flex-direction:column;gap:10px", onsubmit: async e => {
-    e.preventDefault(); const v = email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(v)) { status.textContent = "Enter a valid email address."; return; }
-    send.disabled = true; status.textContent = "Sending…";
-    try { await S.B.auth.sendLink(v); lsSet(LS_EMAIL, v); status.textContent = "Check your inbox for a sign-in link from Firebase and open it on this device. It can take a minute; check spam too."; }
-    catch (err) { status.textContent = "Couldn't send the link: " + ((err && err.message) || "try again") + "."; }
-    send.disabled = false; } }, email, send);
-  gate(h("h2", { text: "Sign in" }), h("p", { text: "Enter your email and we'll send you a one-time sign-in link. No password or special account needed. Only people on the invite list can open the tracker." }),
-    form, status, h("div", { class: "or", text: "or" }),
-    h("button", { class: "btn", text: "Sign in with Google", onclick: async () => { try { await S.B.auth.google(); } catch (err) { status.textContent = "Google sign-in didn't work: " + ((err && err.message) || "") ; } } }));
+function signOutBtn(label) { return h("button", { class: "btn", type: "button", text: label || "Sign out on this device", onclick: () => S.B.auth.signOut() }); }
+const ROLE_LABEL = { admin: "Admin", editor: "Editor", viewer: "View only" };
+function urlCode() { try { return (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase(); } catch (e) { return ""; } }
+function clearUrlCode() { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+function newCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const a = new Uint32Array(12); crypto.getRandomValues(a);
+  const c = Array.from(a, n => abc[n % abc.length]).join(""); return c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8);
 }
-async function finishLink() {
-  let email = lsGet(LS_EMAIL);
-  const done = () => { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} };
-  if (!email) {
-    return new Promise(res => {
-      const inp = h("input", { type: "email", id: "confirm-email", autocomplete: "email", "aria-label": "Email address" });
-      const st = h("p", { role: "status" });
-      gate(h("h2", { text: "Confirm your email" }), h("p", { text: "You opened the sign-in link on a different device or browser. Enter the email address the link was sent to." }),
-        h("form", { style: "display:flex;flex-direction:column;gap:10px", onsubmit: async e => { e.preventDefault();
-          try { await S.B.auth.completeLink(inp.value.trim().toLowerCase()); lsSet(LS_EMAIL, inp.value.trim().toLowerCase()); done(); res(); }
-          catch (err) { st.textContent = "That didn't work. The link may have expired; request a new one."; } } }, inp, h("button", { class: "btn primary", type: "submit", text: "Continue" })), st);
-    });
+function inviteLink(code) { return location.origin + location.pathname + "?code=" + encodeURIComponent(code); }
+
+function joinScreen(msg) {
+  const pre = urlCode();
+  const name = h("input", { type: "text", id: "join-name", maxlength: "80", autocomplete: "name", placeholder: "Your full name", "aria-label": "Your name" });
+  const code = h("input", { type: "text", id: "join-code", maxlength: "40", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "Invite code", "aria-label": "Invite code", value: pre });
+  const status = h("p", { role: "status", text: msg || "" });
+  const go = h("button", { class: "btn primary", type: "submit", text: "Join the tracker" });
+  const form = h("form", { style: "display:flex;flex-direction:column;gap:10px", onsubmit: async e => {
+    e.preventDefault(); const n = name.value.trim(), c = code.value.trim().toUpperCase();
+    if (!n) { status.textContent = "Enter your name so others know who made each change."; return; }
+    if (!c) { status.textContent = "Enter the invite code you were given."; return; }
+    go.disabled = true; status.textContent = "Checking the code…";
+    const role = await tryJoin(n.slice(0, 80), c);
+    go.disabled = false;
+    if (!role) { status.textContent = "That code didn't work. Check it with the person who invited you; codes can be replaced."; return; }
+    clearUrlCode(); startSession(S.user);
+  } }, h("label", { for: "join-name", class: "note", text: "Your name" }), name, h("label", { for: "join-code", class: "note", text: "Invite code" }), code, go);
+  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Your invite link already holds the code. Enter your name to join." : "Enter your name and the invite code you were given. No account or password needed." }),
+    form, status, h("p", { class: "note", text: "This device remembers you. On another device or browser, open the invite link again." }));
+  if (pre) setTimeout(() => name.focus(), 0);
+}
+async function tryJoin(name, code) {
+  const ref = S.B.db.collection("members").doc(S.user.uid);
+  for (const role of ["editor", "viewer", "admin"]) {
+    try { await ref.set({ role, name, code, at: Date.now() }); await S.B.db.collection("users").doc(S.user.uid).set({ name }); return role; } catch (e) {}
   }
-  try { await S.B.auth.completeLink(email); } catch (e) { signInScreen("That sign-in link has expired or was already used. Request a new one."); }
-  done();
+  return null;
 }
 
 const unsubs = [];
-function teardown() { while (unsubs.length) { try { unsubs.pop()(); } catch (e) {} } S.ready = false; S.live = false; S.uid = null; S.db = null; closeDrawer(); }
-const norm = l => (l || []).map(x => String(x).trim().toLowerCase()).filter(Boolean);
+function teardown() { while (unsubs.length) { try { unsubs.pop()(); } catch (e) {} } S.ready = false; S.live = false; S.db = null; closeDrawer(); }
 
 async function startSession(u) {
   teardown();
-  S.uid = u.uid; S.email = u.email; const db = S.B.db;
-  gate(h("p", { class: "note", text: "Checking your access…" }));
-  let access = null;
-  try { const a = await db.doc("config/access").get(); access = a.exists ? a.data() : null; } catch (e) { access = null; }
-  if (!access) return gate(h("h2", { text: "You're not on the invite list" }),
-    h("p", { text: "Signed in as " + (u.email || "this account") + ". Ask the person who runs the tracker to add this email address, then reload." }),
-    h("p", { class: "note", text: "Setting up for the first time? Create the config/access document in Firestore with your email under admins (SETUP.md, step 6)." }), signOutBtn());
-  S.access = { admins: norm(access.admins), editors: norm(access.editors), viewers: norm(access.viewers) };
-  S.role = S.access.admins.includes(S.email) ? "admin" : S.access.editors.includes(S.email) ? "editor" : "viewer";
-  S.readOnly = S.role === "viewer"; S.db = db;
+  S.user = u; S.uid = u.uid; const db = S.B.db;
+  gate(h("p", { class: "note", text: "Loading…" }));
+  let me = null;
+  try { const m = await db.collection("members").doc(u.uid).get(); me = m.exists ? m.data() : null; } catch (e) { me = null; }
+  if (!me) return joinScreen();
+  if (urlCode()) clearUrlCode();
+  S.role = me.role; S.readOnly = S.role === "viewer"; S.db = db;
   VIEWS = S.role === "admin" ? VIEWS_BASE.concat(VIEWS_ADMIN) : VIEWS_BASE;
 
-  // the plan itself (kept as one JSON document so nothing client-specific lives in the page code)
   let firstPlan = true;
   await new Promise(resolve => {
     unsubs.push(db.doc("plan/content").onSnapshot(snap => {
       if (!snap.exists) {
-        if (S.role === "admin") { S.ready = false; gate(h("h2", { text: "Load the plan" }), h("p", { text: "The database is ready but has no plan yet. Choose the plan data file (trust-plan-data.json) to load the steps, properties, findings and schematic." }), importInput(), signOutBtn()); }
-        else gate(h("h2", { text: "Not ready yet" }), h("p", { text: "The tracker hasn't been loaded with its plan yet. Check back once the admin has finished setup." }), signOutBtn());
+        if (S.role === "admin") gate(h("h2", { text: "Load the plan" }), h("p", { text: "The database is ready but has no plan yet. Choose the plan data file (trust-plan-data.json) to load the steps, properties, findings and schematic." }), importInput());
+        else gate(h("h2", { text: "Not ready yet" }), h("p", { text: "The tracker hasn't been loaded with its plan yet. Check back once the admin has finished setup." }));
         resolve(); return;
       }
       try { applyPlan(JSON.parse(snap.data().json)); buildIndex(); } catch (e) { gate(h("h2", { text: "The plan data is damaged" }), h("p", { text: "An admin needs to load the plan file again from the Access & data tab." })); resolve(); return; }
       S.ready = true; ungate(); rerender();
       if (firstPlan) { firstPlan = false; resolve(); }
-    }, e => { gate(h("h2", { text: "Couldn't load the plan" }), h("p", { text: "Your access may have changed. Reload, or ask an admin." }), signOutBtn()); resolve(); }));
+    }, () => { gate(h("h2", { text: "Your access was removed" }), h("p", { text: "Ask the person who invited you for a new invite link." }), signOutBtn("Start over")); resolve(); }));
   });
   if (!S.ready && S.role !== "admin") return;
 
-  // live collections
   const timer = setTimeout(() => { if (!S.live) { S.live = true; renderChrome(); } }, 10000);
   const onErr = e => { console.warn(e); clearTimeout(timer); S.live = true; renderChrome(); };
   const ready = () => { clearTimeout(timer); S.live = true; };
@@ -1074,24 +1070,26 @@ async function startSession(u) {
   unsubs.push(db.collection("comments").orderBy("at", "asc").limit(1000).onSnapshot(snap => { ready(); S.comments = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
   unsubs.push(db.collection("items").limit(500).onSnapshot(snap => { ready(); S.items = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
   unsubs.push(db.collection("activity").orderBy("at", "desc").limit(60).onSnapshot(snap => { ready(); S.activity = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
-  unsubs.push(db.collection("users").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => m[d.id] = d.data()); S.names = m; rerender();
-    if (!m[S.uid] || !m[S.uid].name) { if (!S.askedName) { S.askedName = true; openProfile(true); } } }, () => {}));
-  // keep my profile doc current
-  db.collection("users").doc(S.uid).get().then(d => { const cur = d.exists ? d.data() : {}; if (cur.email !== S.email) return db.collection("users").doc(S.uid).set(Object.assign({}, cur, { email: S.email })); }).catch(() => {});
+  unsubs.push(db.collection("users").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => m[d.id] = d.data()); S.names = m; rerender(); }, () => {}));
+  if (S.role === "admin") {
+    unsubs.push(db.collection("members").onSnapshot(snap => { S.members = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (curView() === "access") render(); }, () => {}));
+    unsubs.push(db.doc("config/codes").onSnapshot(snap => { S.codes = snap.exists ? snap.data() : {}; if (curView() === "access") render(); }, () => {}));
+  }
 }
 
-function openProfile(first) {
+function openProfile() {
   const root = document.getElementById("drawer-root"); root.replaceChildren();
   const cur = S.names[S.uid] || {};
-  const inp = h("input", { type: "text", id: "profile-name", maxlength: "80", value: cur.name || "", placeholder: "Your full name", "aria-label": "Your name" });
+  const inp = h("input", { type: "text", id: "profile-name", maxlength: "80", value: cur.name || "", "aria-label": "Your name" });
   const st = h("p", { class: "note", role: "status" });
   const close = () => root.replaceChildren();
-  root.append(h("div", { class: "scrim", onclick: first ? null : close }), h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "profile-h" },
-    h("form", { class: "panel", onsubmit: async e => { e.preventDefault(); const v = inp.value.trim(); if (!v) { st.textContent = "Enter the name others should see."; return; }
-        try { await S.db.collection("users").doc(S.uid).set({ email: S.email, name: v.slice(0, 80) }); close(); toast("Saved"); } catch (err) { st.textContent = "Couldn't save. Try again."; } } },
-      h("h2", { id: "profile-h", style: "font-size:18px", text: first ? "What name should others see?" : "Your profile" }),
-      h("p", { class: "note", text: "Signed in as " + S.email + " · " + (S.role === "admin" ? "Admin" : S.role === "editor" ? "Editor" : "View only") }),
-      inp, st, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn primary", type: "submit", text: "Save" }), first ? null : h("button", { class: "btn", type: "button", text: "Close", onclick: close }), signOutBtn()))));
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "profile-h" },
+    h("form", { class: "panel", onsubmit: async e => { e.preventDefault(); const v = inp.value.trim().slice(0, 80); if (!v) { st.textContent = "Enter the name others should see."; return; }
+        try { await S.db.collection("users").doc(S.uid).set({ name: v }); await S.db.collection("members").doc(S.uid).update({ name: v }); close(); toast("Saved"); } catch (err) { st.textContent = "Couldn't save. Try again."; } } },
+      h("h2", { id: "profile-h", style: "font-size:18px", text: "Your profile" }),
+      h("p", { class: "note", text: "Access: " + (ROLE_LABEL[S.role] || "") + ". Signing out on this device means you'll need the invite link again to come back." }),
+      h("label", { for: "profile-name", class: "note", text: "Name others see" }), inp, st,
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn primary", type: "submit", text: "Save" }), h("button", { class: "btn", type: "button", text: "Close", onclick: close }), signOutBtn()))));
   setTimeout(() => inp.focus(), 0);
 }
 
@@ -1111,27 +1109,54 @@ function importInput() {
   return h("div", { style: "display:flex;flex-direction:column;gap:6px" }, inp, st);
 }
 
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = t, 1500); }
+  catch (e) { toast("Copy didn't work. Select the link and copy it."); }
+}
 function vAccess(root) {
   if (S.role !== "admin") { root.append(h("div", { class: "empty", text: "Only admins can manage access." })); return; }
+  const codes = S.codes || {};
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Access & data" }),
-    h("p", { text: "Add one email address per line. People sign in with a link sent to that address. Editors can check items off, comment and add tasks; viewers can only read. Changes apply the next time each person loads the page." }))));
-  const ta = (id, label, list, hint) => { const t = h("textarea", { id, "aria-label": label }); t.value = list.join("\n");
-    return [t, h("div", null, h("label", { for: id, style: "font-weight:600", text: label }), h("span", { class: "note", text: hint }), t)]; };
-  const [ad, adBox] = ta("acc-admins", "Admins", S.access.admins, "Manage access and load plan data; can also edit.");
-  const [ed, edBox] = ta("acc-editors", "Editors", S.access.editors, "Check off, comment, add tasks.");
-  const [vi, viBox] = ta("acc-viewers", "Viewers", S.access.viewers, "Read only.");
-  const st = h("p", { class: "note", role: "status" });
-  const lines = t => t.value.split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
-  const save = h("button", { class: "btn primary", text: "Save access list", onclick: async () => {
-    const next = { admins: lines(ad), editors: lines(ed), viewers: lines(vi) };
-    const bad = [].concat(next.admins, next.editors, next.viewers).filter(x => !/^\S+@\S+\.\S+$/.test(x));
-    if (bad.length) { st.textContent = "These don't look like email addresses: " + bad.join(", "); return; }
-    if (!next.admins.includes(S.email)) { st.textContent = "Keep your own address (" + S.email + ") under Admins, or you'll lock yourself out."; return; }
-    try { await S.db.doc("config/access").set(next); S.access = next; logActivity("access", "updated the access list for"); st.textContent = "Saved."; } catch (e) { st.textContent = "Couldn't save. Check your connection."; } } });
-  root.append(h("div", { class: "panel", style: "padding:16px;display:flex;flex-direction:column;gap:12px" }, h("div", { class: "access-grid" }, adBox, edBox, viBox), h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, save, st)));
+    h("p", { text: "Anyone with an invite link (or its code) can join with that role. Send the editor link to people who should check items off and comment, and the viewer link to people who should only read. Replacing a code stops it working for new joiners; people who already joined keep access until you remove them below." }))));
+  const grid = h("div", { class: "access-grid" });
+  [["editor", "Editor invite", "Check off, comment, add tasks."], ["viewer", "Viewer invite", "Read only."], ["admin", "Admin code", "Full control, including this page. Share sparingly."]].forEach(([role, label, hint]) => {
+    const code = codes[role] || "";
+    const link = code ? inviteLink(code) : "";
+    const linkBox = h("input", { type: "text", id: "link-" + role, readonly: true, value: role === "admin" ? code : link, "aria-label": label, onfocus: e => e.target.select() });
+    const copy = h("button", { class: "btn", type: "button", text: role === "admin" ? "Copy code" : "Copy link", disabled: !code });
+    copy.addEventListener("click", () => copyText(role === "admin" ? code : link, copy));
+    const confirmBox = h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" });
+    const regen = h("button", { class: "btn ghost", type: "button", text: code ? "Replace code" : "Create code", onclick: () => {
+      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "Old links stop working for new joiners." : "" }),
+        h("button", { class: "btn primary", type: "button", text: "Confirm", onclick: async () => {
+          try { await S.db.doc("config/codes").set(Object.assign({}, codes, { [role]: newCode() })); logActivity("access", "replaced the " + role + " invite code for"); toast("New " + role + " code created"); }
+          catch (e) { toast("Couldn't save the new code."); } } }),
+        h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => confirmBox.replaceChildren() })); } });
+    grid.append(h("div", null, h("label", { for: "link-" + role, style: "font-weight:600", text: label }), h("span", { class: "note", text: hint }), linkBox,
+      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, copy, regen), confirmBox));
+  });
+  root.append(h("div", { class: "panel", style: "padding:16px" }, grid));
+
+  // members
+  const members = (S.members || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const panel = h("div", { class: "panel" });
+  if (!members.length) panel.append(h("div", { class: "empty", text: "Nobody has joined yet." }));
+  members.forEach(m => {
+    const sel = h("select", { "aria-label": "Role for " + (m.name || "member"), disabled: m.id === S.uid }, ["admin", "editor", "viewer"].map(r => h("option", { value: r, text: ROLE_LABEL[r] })));
+    sel.value = m.role;
+    sel.addEventListener("change", async () => { try { await S.db.collection("members").doc(m.id).update({ role: sel.value }); logActivity("access", "changed " + (m.name || "a member") + "'s role for"); } catch (e) { toast("Couldn't change the role."); } });
+    const actions = h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, sel);
+    if (m.id !== S.uid) actions.append(h("button", { class: "btn danger", type: "button", text: "Remove", onclick: () => {
+      actions.replaceChildren(h("span", { class: "note", text: "Remove " + (m.name || "this person") + "?" }),
+        h("button", { class: "btn danger", type: "button", text: "Remove", onclick: async () => { try { await S.db.collection("members").doc(m.id).delete(); logActivity("access", "removed " + (m.name || "a member") + " from"); } catch (e) { toast("Couldn't remove them."); } } }),
+        h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => render() })); } }));
+    panel.append(h("div", { class: "row" }, h("div", { style: "min-width:0" }, h("div", { class: "rt", text: (m.name || "Unnamed") + (m.id === S.uid ? " (you)" : "") }), h("div", { class: "rs", text: "Joined " + (m.at ? new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "") })), actions));
+  });
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "People who joined (" + members.length + ")" }),
+    h("p", { text: "Each device that joined shows up separately. Names are what people typed; they aren't verified." }))), panel);
 
   const backup = h("button", { class: "btn", text: "Download a backup (JSON)", onclick: () => {
-    const data = { exportedAt: new Date().toISOString(), by: S.email, state: S.state, comments: S.comments, items: S.items, activity: S.activity, users: S.names, plan: { META, STEPS, PROPS, DECISIONS, ISSUES } };
+    const data = { exportedAt: new Date().toISOString(), state: S.state, comments: S.comments, items: S.items, activity: S.activity, users: S.names, members: (S.members || []).map(m => ({ id: m.id, name: m.name, role: m.role, at: m.at })), plan: { META, STEPS, PROPS, DECISIONS, ISSUES } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = h("a", { href: url, download: "trust-tracker-backup-" + todayISO() + ".json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "Plan data" }),
@@ -1142,11 +1167,13 @@ function vAccess(root) {
 async function boot() {
   gate(h("p", { class: "note", text: "Loading…" }));
   const B = await backendReady();
-  if (!B) return gate(h("h2", { text: "Couldn't load" }), h("p", { text: "The sign-in service didn't load. Check your connection and reload the page." }));
+  if (!B) return gate(h("h2", { text: "Couldn't load" }), h("p", { text: "The app's connection didn't load. Check your connection and reload the page." }));
   if (!B.configured) return gate(h("h2", { text: "Finish setup" }), h("p", { text: "This copy of the tracker isn't connected to a database yet. Paste your Firebase settings into firebase-config.js; SETUP.md walks through it." }));
   S.B = B;
-  if (B.auth.isLink()) await finishLink();
-  B.auth.onChange(u => { if (!u) { teardown(); signInScreen(); } else startSession(u); });
+  B.auth.onChange(u => {
+    if (!u) { teardown(); B.auth.signInQuietly().catch(() => gate(h("h2", { text: "Couldn't connect" }), h("p", { text: "Anonymous sign-in may not be turned on yet (SETUP.md, step 3). Reload to try again." }))); return; }
+    startSession(u);
+  });
 }
 boot();
 </script>

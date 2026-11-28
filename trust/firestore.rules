@@ -1,25 +1,48 @@
 rules_version = '2';
-// Trust Tracker security rules. Paste into Firebase console → Firestore Database → Rules → Publish.
-// Only verified email addresses listed in config/access can read anything.
+// Trust Tracker security rules (invite-code version).
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+// Every device signs in anonymously; it can read nothing until it joins with a valid invite code.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true; }
-    function me() { return request.auth.token.email.lower(); }
-    function acl() { return get(/databases/$(database)/documents/config/access).data; }
-    function isAdmin() { return signedIn() && me() in acl().admins; }
-    function isEditor() { return signedIn() && (me() in acl().editors || me() in acl().admins); }
-    function isMember() { return signedIn() && (me() in acl().viewers || me() in acl().editors || me() in acl().admins); }
+    function signedIn() { return request.auth != null; }
+    function memberPath() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function isMember() { return signedIn() && exists(memberPath()); }
+    function myRole() { return get(memberPath()).data.role; }
+    function isEditor() { return isMember() && (myRole() == 'editor' || myRole() == 'admin'); }
+    function isAdmin() { return isMember() && myRole() == 'admin'; }
+    function codes() { return get(/databases/$(database)/documents/config/codes).data; }
+    function validName(n) { return n is string && n.size() > 0 && n.size() <= 80; }
 
-    // Invite list. Create it once by hand in the console (SETUP.md step 6); after that, admins edit it in the app.
-    match /config/access { allow read: if isMember(); allow write: if isAdmin(); }
+    // Invite codes. Only admins can see or change them; joiners never read them (the check below runs server-side).
+    match /config/codes { allow read, write: if isAdmin(); }
 
-    // The plan content (steps, properties, findings, schematic) as one JSON document.
+    // Membership: created by joining with the right code for the role. Readable only by that person and admins,
+    // because it holds the code that was used.
+    match /members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role', 'name', 'code', 'at'])
+        && validName(request.resource.data.name)
+        && request.resource.data.role in ['admin', 'editor', 'viewer']
+        && request.resource.data.code is string && request.resource.data.code.size() >= 8
+        && request.resource.data.code == codes()[request.resource.data.role];
+      allow update: if isAdmin()
+        || (request.auth.uid == uid && isMember()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+            && validName(request.resource.data.name));
+      allow delete: if isAdmin() || request.auth.uid == uid;
+    }
+
+    // Display names (no codes), readable by every member.
+    match /users/{uid} { allow read: if isMember(); allow write: if isMember() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['name']) && validName(request.resource.data.name); }
+
+    // The plan content as one JSON document.
     match /plan/{docId} { allow read: if isMember(); allow write: if isAdmin(); }
 
-    // Check-offs, statuses and field edits: one document per item; the writer must stamp their own uid.
+    // Check-offs, statuses and field edits; the writer must stamp their own uid.
     match /state/{id} { allow read: if isMember(); allow write: if isEditor() && request.resource.data.by == request.auth.uid; }
 
-    // Comments: anyone on the editors list can add; only the author or an admin can delete; nobody can rewrite one.
+    // Comments: editors add; only the author or an admin deletes; nobody rewrites.
     match /comments/{id} {
       allow read: if isMember();
       allow create: if isEditor() && request.resource.data.author == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
@@ -30,10 +53,7 @@ service cloud.firestore {
     // Tasks people add.
     match /items/{id} { allow read: if isMember(); allow create: if isEditor() && request.resource.data.by == request.auth.uid; allow update, delete: if isEditor(); }
 
-    // Activity log: append-only, so the history can't be edited or erased from the app.
+    // Activity log: append-only.
     match /activity/{id} { allow read: if isMember(); allow create: if isEditor() && request.resource.data.by == request.auth.uid; allow update, delete: if false; }
-
-    // Display names. Each person can write only their own.
-    match /users/{uid} { allow read: if isMember(); allow write: if isMember() && request.auth.uid == uid; }
   }
 }

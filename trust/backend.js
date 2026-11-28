@@ -1,6 +1,6 @@
 // Firebase connection for the Trust Tracker. Loaded as a module; exposes window.TrustBackend.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const cfg = window.TRUST_FIREBASE_CONFIG || {};
@@ -38,13 +38,9 @@ if (configured) {
       return Object.assign(q(ref), { doc: id => docApi(id ? doc(ref, id) : doc(ref)), add: d => guard(addDoc(ref, d)).then(r => ({ id: r.id })) }); },
     doc: path => docApi(doc(fs, path)),
   };
-  const linkUrl = () => location.origin + location.pathname;
   api.auth = {
-    onChange: cb => onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, email: (u.email || "").toLowerCase(), verified: u.emailVerified } : null)),
-    sendLink: email => sendSignInLinkToEmail(auth, email, { url: linkUrl(), handleCodeInApp: true }),
-    isLink: () => isSignInWithEmailLink(auth, location.href),
-    completeLink: email => signInWithEmailLink(auth, email, location.href),
-    google: () => signInWithPopup(auth, new GoogleAuthProvider()),
+    onChange: cb => onAuthStateChanged(auth, u => cb(u ? { uid: u.uid } : null)),
+    signInQuietly: () => signInAnonymously(auth),
     signOut: () => signOut(auth),
   };
 }
