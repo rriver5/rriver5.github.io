@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Trust Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+/* Layout: sticky ledger header with tab strip; single content column (max 1120px); detail drawer slides in from the right for any item. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --surface-2: #eaeef0;
+  --ink: #15232b;
+  --sub: #4f5f68;
+  --faint: #7d8b93;
+  --line: #d9e0e4;
+  --accent: #1d5a56;
+  --accent-soft: #dcebe8;
+  --brass: #9a6a12;
+  --brass-soft: #f4ead3;
+  --ok: #2c7a3f;
+  --ok-soft: #dff0e2;
+  --warn: #a3580c;
+  --warn-soft: #fbe9d6;
+  --bad: #a3302c;
+  --bad-soft: #f7dfdd;
+  --info: #2e5f8f;
+  --info-soft: #dde8f3;
+  --code: #c00000;
+  --shadow: 0 1px 2px rgba(21,35,43,.06), 0 8px 24px rgba(21,35,43,.08);
+  --f-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f171b; --surface: #162127; --surface-2: #1d2a31; --ink: #e4ecef; --sub: #a5b4bb; --faint: #7c8c94;
+    --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
+    --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
+    --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    --code: #ff7b72; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f171b; --surface: #162127; --surface-2: #1d2a31; --ink: #e4ecef; --sub: #a5b4bb; --faint: #7c8c94;
+  --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
+  --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
+  --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  --code: #ff7b72; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 8px; flex-wrap: wrap; }
+.brand h1 { font-size: 21px; letter-spacing: -.01em; }
+.brand p { margin: 2px 0 0; color: var(--sub); font-size: 13px; }
+.who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sub); }
+.sync { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--surface-2); font-size: 12px; }
+.sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
+.sync.live i { background: var(--ok); }
+.sync.ro i { background: var(--warn); }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-bottom: -1px; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs a { flex: none; padding: 9px 12px 10px; color: var(--sub); text-decoration: none; font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; }
+nav.tabs a:hover { color: var(--ink); }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+nav.tabs a .ct { font-family: var(--f-mono); font-size: 11px; margin-left: 4px; color: var(--faint); }
+
+main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 80px; display: flex; flex-direction: column; gap: 20px; }
+.banner { padding: 10px 14px; border-radius: var(--r); background: var(--warn-soft); color: var(--ink); font-size: 14px; border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-head h2 { font-size: 19px; }
+.section-head p { margin: 4px 0 0; color: var(--sub); font-size: 14px; max-width: 70ch; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); font-weight: 600; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.grid { display: grid; gap: 14px; }
+.g-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.g-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.g-2 > *, .g-4 > * { min-width: 0; }
+@media (max-width: 420px) { .g-2 { grid-template-columns: 1fr; } }
+
+.stat { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.stat .v { font-family: var(--f-mono); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 13px; color: var(--sub); }
+.bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+
+.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--sub); }
+.btn.ghost:hover { color: var(--ink); background: var(--surface-2); }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--sub); white-space: nowrap; }
+.chip.done { background: var(--ok-soft); color: var(--ok); }
+.chip.progress { background: var(--info-soft); color: var(--info); }
+.chip.blocked { background: var(--bad-soft); color: var(--bad); }
+.chip.overdue { background: var(--warn-soft); color: var(--warn); }
+.chip.decided { background: var(--ok-soft); color: var(--ok); }
+.chip.deferred { background: var(--brass-soft); color: var(--brass); }
+.chip.est { background: var(--brass-soft); color: var(--brass); }
+.chip.cmt { background: transparent; border: 1px solid var(--line); }
+
+/* Steps */
+.phase { display: flex; flex-direction: column; gap: 10px; }
+.phase-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.phase-head h3 { font-size: 16px; }
+.phase-head .range { color: var(--faint); font-size: 13px; }
+.step { overflow: hidden; }
+.step-head { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: start; padding: 14px 16px; cursor: pointer; }
+.step-head:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.step-no { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-family: var(--f-mono); font-size: 13px; color: var(--sub); }
+.step.is-done .step-no { background: var(--ok); border-color: var(--ok); color: var(--surface); }
+.step-title { font-weight: 600; font-size: 15.5px; }
+.step-meta { display: flex; gap: 6px 12px; flex-wrap: wrap; color: var(--sub); font-size: 13px; margin-top: 3px; }
+.step-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.step-body { border-top: 1px solid var(--line); padding: 12px 16px 14px 62px; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 560px) { .step-body { padding-left: 16px; } .step-head { grid-template-columns: 30px 1fr; } .step-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; } }
+.step-what { color: var(--sub); font-size: 14px; max-width: 75ch; margin: 0; }
+.gate { font-size: 13px; color: var(--brass); background: var(--brass-soft); padding: 6px 10px; border-radius: 6px; }
+.gate b { font-weight: 600; }
+
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.task { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.task:last-child { border-bottom: 0; }
+.task .t-title { cursor: pointer; min-width: 0; }
+.task .t-title:hover { color: var(--accent); }
+.task .t-who { font-size: 12px; color: var(--faint); }
+.task.done .t-main { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line); }
+.task .t-side { display: flex; gap: 6px; align-items: center; }
+.cb { appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1.5px solid var(--faint); border-radius: 4px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+.cb:checked { background: var(--accent); border-color: var(--accent); }
+.cb:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--surface); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.cb:disabled { cursor: default; opacity: .6; }
+.add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.add-row input[type="text"] { flex: 1 1 200px; min-width: 0; }
+input[type="text"], input[type="date"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font-size: 14px; }
+textarea { width: 100%; resize: vertical; min-height: 70px; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.toolbar input[type="text"] { flex: 1 1 220px; min-width: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: 0; background: var(--surface); padding: 6px 11px; font-size: 13px; cursor: pointer; color: var(--sub); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* Timeline */
+.tl { position: relative; display: flex; flex-direction: column; gap: 22px; }
+.tl-month { display: grid; grid-template-columns: 110px 1fr; gap: 16px; }
+@media (max-width: 560px) { .tl-month { grid-template-columns: 1fr; gap: 8px; } }
+.tl-month h3 { font-size: 15px; color: var(--sub); padding-top: 10px; }
+.tl-list { display: flex; flex-direction: column; gap: 8px; border-left: 2px solid var(--line); padding-left: 16px; }
+.tl-item { position: relative; display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; cursor: pointer; }
+.tl-item::before { content: ""; position: absolute; left: -23px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--surface); border: 2px solid var(--faint); }
+.tl-item.done::before { background: var(--ok); border-color: var(--ok); }
+.tl-item.overdue::before { border-color: var(--warn); background: var(--warn); }
+.tl-item.milestone::before { border-radius: 2px; transform: rotate(45deg); border-color: var(--brass); }
+.tl-date { font-family: var(--f-mono); font-size: 13px; color: var(--sub); }
+.tl-title { font-weight: 500; min-width: 0; }
+.tl-title small { display: block; color: var(--faint); font-weight: 400; font-size: 12.5px; }
+.tl-today { display: flex; align-items: center; gap: 10px; color: var(--accent); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.tl-today::after { content: ""; flex: 1; height: 1px; background: var(--accent); }
+@media (max-width: 560px) { .tl-item { grid-template-columns: 1fr auto; } .tl-date { grid-column: 1 / -1; } }
+
+/* Properties */
+.prop { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.prop-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.prop h3 { font-family: var(--f-body); font-size: 15.5px; font-weight: 600; cursor: pointer; }
+.prop h3:hover { color: var(--accent); }
+.prop .addr { color: var(--faint); font-size: 13px; }
+.prop .val { font-family: var(--f-mono); font-size: 15px; text-align: right; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; min-width: 0; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px 4px 6px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--surface); }
+.check.on { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.check .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .7; }
+.check.on .dot { background: currentColor; opacity: 1; }
+.check:disabled { cursor: default; }
+.open-item { font-size: 13px; color: var(--warn); }
+.totals { display: flex; gap: 8px 24px; flex-wrap: wrap; padding: 12px 16px; font-size: 14px; }
+.totals b { font-family: var(--f-mono); font-weight: 500; }
+
+/* Decisions */
+.dec { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.dec:last-child { border-bottom: 0; }
+.dec:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.dec .q { font-weight: 500; }
+.dec .a { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
+.dec .a.has { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
+.dec .ctx { font-size: 12.5px; color: var(--faint); }
+
+/* Lists */
+.rows { display: flex; flex-direction: column; }
+.row { padding: 11px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+.row:last-child { border-bottom: 0; }
+.row .rt { font-weight: 500; }
+.row .rs { font-size: 13.5px; color: var(--sub); }
+.rule-n { font-family: var(--f-mono); color: var(--accent); font-size: 13px; min-width: 18px; }
+.act { padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: 14px; display: flex; gap: 10px; align-items: baseline; }
+.act:last-child { border-bottom: 0; }
+.act time { font-family: var(--f-mono); font-size: 12px; color: var(--faint); white-space: nowrap; margin-left: auto; }
+.act a { color: var(--accent); cursor: pointer; text-decoration: none; }
+.empty { padding: 22px 16px; color: var(--faint); font-size: 14px; text-align: center; }
+.linkish { color: var(--accent); cursor: pointer; background: none; border: 0; padding: 0; font: inherit; text-align: left; }
+
+/* Drawer */
+.scrim { position: fixed; inset: 0; background: rgba(10,18,22,.35); z-index: 20; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 100%); background: var(--surface); z-index: 21; box-shadow: var(--shadow); display: flex; flex-direction: column; border-left: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.d-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+.d-head h2 { font-size: 18px; }
+.d-body { overflow-y: auto; padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 18px; flex: 1; }
+.d-sec { display: flex; flex-direction: column; gap: 8px; }
+.d-sec p { margin: 0; font-size: 14px; color: var(--sub); }
+.fields { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; align-items: center; font-size: 14px; }
+.fields label { color: var(--faint); font-size: 13px; }
+.fields input, .fields select { width: 100%; min-width: 0; }
+@media (max-width: 400px) { .fields { grid-template-columns: 1fr; gap: 4px; } }
+.cmt-list { display: flex; flex-direction: column; gap: 10px; }
+.cmt { background: var(--surface-2); border-radius: var(--r); padding: 9px 12px; }
+.cmt .c-meta { font-size: 12px; color: var(--faint); display: flex; justify-content: space-between; gap: 8px; }
+.cmt .c-meta b { color: var(--ink); font-weight: 600; }
+.cmt .c-text { white-space: pre-wrap; font-size: 14px; margin-top: 3px; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 6px; font-size: 14px; z-index: 30; max-width: calc(100% - 32px); }
+.note { font-size: 12.5px; color: var(--faint); }
+/* Schematic */
+.sch-wrap { display: flex; flex-direction: column; gap: 16px; }
+.seg.scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg.scroll button { white-space: nowrap; flex: none; }
+.sch-canvas { overflow-x: auto; padding: 12px; }
+.sch-canvas svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--f-body); }
+.sch-canvas .fr { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.sch-canvas .fr-l { fill: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+.sch-canvas .nd rect { fill: var(--surface); stroke: var(--ink); stroke-width: 1.3; }
+.sch-canvas .nd.teal rect { fill: var(--accent-soft); stroke: var(--accent); }
+.sch-canvas .nd.dash rect { stroke-dasharray: 5 4; }
+.sch-canvas .nd { cursor: pointer; transition: opacity .2s; }
+.sch-canvas .nd:hover rect, .sch-canvas .nd:focus-visible rect { stroke: var(--accent); stroke-width: 2.2; }
+.sch-canvas .nd.sel rect { stroke: var(--accent); stroke-width: 3; }
+.sch-canvas .t1 { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
+.sch-canvas .t2 { fill: var(--sub); font-size: 10.5px; }
+.sch-canvas .cd { fill: var(--code); font-size: 10.5px; font-weight: 700; }
+.sch-canvas .ed { stroke: var(--ink); stroke-width: 1.3; fill: none; }
+.sch-canvas .ed.teal { stroke: var(--accent); }
+.sch-canvas .ed.dash { stroke-dasharray: 6 4; }
+.sch-canvas .el { fill: var(--ink); font-size: 10.5px; }
+.sch-canvas .eg { cursor: pointer; transition: opacity .2s; }
+.sch-canvas .eg:hover .el { fill: var(--accent); }
+.sch-canvas .dim { opacity: .18; }
+.sch-canvas .hidecodes .cd { display: none; }
+.sch-canvas .sdot { stroke: var(--surface); stroke-width: 2; }
+.sch-canvas .iss { fill: var(--bad); }
+.sch-canvas .iss-t { fill: #fff; font-size: 10px; font-weight: 700; }
+.sch-side { padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px 28px; align-items: start; }
+.sch-side > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 760px) { .sch-side { grid-template-columns: 1fr; } }
+.sch-side h3 { font-size: 17px; }
+.codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.codes li { font-size: 13.5px; line-height: 1.4; }
+.codes b { color: var(--code); font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; display: block; }
+.code-red { color: var(--code); font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Standalone page base (the artifact viewer used to supply these) */
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+#gate { padding-block: 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; justify-content: center; }
+.gate-card { max-width: 460px; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.gate-card h2 { font-size: 20px; }
+.gate-card p { margin: 0; color: var(--sub); font-size: 14.5px; }
+.gate-card input { width: 100%; }
+.gate-card .or { text-align: center; color: var(--faint); font-size: 13px; }
+.access-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.access-grid > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.access-grid textarea { min-height: 150px; font-family: var(--f-mono); font-size: 13px; }
+.dialog { position: fixed; inset: 0; display: grid; place-items: center; z-index: 25; padding: 16px; }
+.dialog .panel { max-width: 420px; width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
+
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <h1 id="hdr-title">Trust Tracker</h1>
+        <p id="hdr-sub"></p>
+      </div>
+      <div class="who"><span id="me"></span><span class="sync" id="sync"><i></i><span>Connecting…</span></span></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  </div>
+</header>
+<div id="gate"></div>
+<main id="view" hidden></main>
+<div id="drawer-root"></div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="backend.js"></script>
+<script>
+"use strict";
+/* ================= Plan content (loaded from the private database after sign-in) ================= */
+let META = {};
+let PHASES, STEPS, PROP_GROUPS, PROPS, DECISIONS, DEC_GROUPS, MANUAL, RULES, TEAM, MILESTONES, KEY_NUMBERS, ISSUES, SCH_NODES, SCH_EDGES, SCH_FRAMES, SCH_VIEWS;
+const SEV = { critical: ["Critical", "blocked"], high: ["High", "overdue"], medium: ["Medium", "progress"] };
+const ISSUE_STATUSES = [["open", "Open"], ["working", "Working on it"], ["resolved", "Resolved"], ["na", "Not an issue"]];
+const MANUAL_STATUSES = [["", "Not started"], ["drafting", "Drafting"], ["review", "Ready for review"], ["final", "Final"]];
+function applyPlan(p) {
+  META = p.META || {};
+  PHASES = p.PHASES || [];
+  STEPS = p.STEPS || [];
+  PROP_GROUPS = p.PROP_GROUPS || [];
+  PROPS = p.PROPS || [];
+  DECISIONS = p.DECISIONS || [];
+  DEC_GROUPS = p.DEC_GROUPS || [];
+  MANUAL = p.MANUAL || [];
+  RULES = p.RULES || [];
+  TEAM = p.TEAM || [];
+  MILESTONES = p.MILESTONES || [];
+  KEY_NUMBERS = p.KEY_NUMBERS || [];
+  ISSUES = p.ISSUES || [];
+  SCH_NODES = p.SCH_NODES || [];
+  SCH_EDGES = p.SCH_EDGES || [];
+  SCH_FRAMES = p.SCH_FRAMES || [];
+  SCH_VIEWS = p.SCH_VIEWS || [];
+}
+/* ================= Entity index ================= */
+const ENT = {};
+function buildIndex() {
+  for (const k in ENT) delete ENT[k];
+STEPS.forEach(s => { ENT[s.id] = { kind: "step", title: "Step " + s.n + " · " + s.title, ref: s };
+  s.tasks.forEach(t => ENT[t.id] = { kind: "task", title: t.title, ref: t, parent: s }); });
+PROPS.forEach(p => { ENT["p-" + p.id] = { kind: "prop", title: p.name, ref: p };
+  p.checks.forEach(c => ENT[c.id] = { kind: "pcheck", title: p.name + ": " + c.title, ref: c, parent: p }); });
+DECISIONS.forEach(d => ENT[d.id] = { kind: "decision", title: d.q, ref: d });
+MANUAL.forEach(m => ENT[m.id] = { kind: "manual", title: "Family manual: " + m.title, ref: m });
+MILESTONES.forEach(m => ENT[m.id] = { kind: "milestone", title: m.title, ref: m });
+ISSUES.forEach(i => ENT[i.id] = { kind: "issue", title: i.title, ref: i });
+SCH_NODES.concat(SCH_EDGES).forEach(n => ENT[n.id] = { kind: "schem", title: "Schematic: " + (n.title ? n.title.charAt(0) + n.title.slice(1).toLowerCase() : n.label), ref: n });
+}
+
+/* ================= State ================= */
+const S = { state: {}, comments: [], items: [], activity: [], names: {}, uid: null, db: null, user: null, readOnly: true, live: false, filter: "all", q: "", drawer: null, toastT: null };
+const STATUS = [["", "Auto"], ["notstarted", "Not started"], ["progress", "In progress"], ["blocked", "Blocked"], ["done", "Done"]];
+const STATUS_LABEL = { notstarted: "Not started", progress: "In progress", blocked: "Blocked", done: "Done" };
+
+function entTitle(id) {
+  if (id === "plan" || id === "access") return "the tracker";
+  if (ENT[id]) return ENT[id].title;
+  const it = S.items.find(i => i.id === id);
+  return it ? it.title : "an item";
+}
+function st(id) { return S.state[id] || {}; }
+function isDone(id) { return !!st(id).done; }
+function customFor(section) { return S.items.filter(i => i.section === section).sort((a, b) => (a.at || 0) - (b.at || 0)); }
+function stepTasks(s) { return s.tasks.map(t => t.id).concat(customFor(s.id).map(i => i.id)); }
+function stepProgress(s) { const ids = stepTasks(s); const d = ids.filter(isDone).length; return { d, n: ids.length }; }
+function stepStatus(s) {
+  const o = st(s.id).status; if (o) return o;
+  const p = stepProgress(s); if (p.n && p.d === p.n) return "done"; if (p.d > 0) return "progress"; return "notstarted";
+}
+function stepDue(s) { return st(s.id).due || s.due; }
+function stepDueLabel(s) { return st(s.id).due ? fmtDate(st(s.id).due) : s.dueLabel; }
+function stepOwner(s) { return st(s.id).owner || s.owner; }
+function todayISO() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function parseISO(iso) { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); }
+function fmtDate(iso) { if (!iso) return ""; return parseISO(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+function daysUntil(iso) { return Math.round((parseISO(iso) - parseISO(todayISO())) / 86400000); }
+function relTime(ms) {
+  if (!ms) return ""; const s = (Date.now() - ms) / 1000;
+  if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + "m ago"; if (s < 86400) return Math.floor(s / 3600) + "h ago";
+  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+function nameOf(id) { if (!id) return "From the plan"; if (id === S.uid) return "You"; const n = S.names[id]; return (n && (n.name || (n.email || "").split("@")[0])) || "Someone"; }
+function commentsFor(id) { return S.comments.filter(c => c.target === id); }
+
+/* ================= DOM helper ================= */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "checked" || k === "disabled" || k === "value") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return el;
+}
+function toast(msg) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t);
+  clearTimeout(S.toastT); S.toastT = setTimeout(() => t.remove(), 2600);
+}
+function statusChip(status, overdue) {
+  if (overdue && status !== "done") return h("span", { class: "chip overdue", text: "Overdue" });
+  return h("span", { class: "chip " + (status || ""), text: STATUS_LABEL[status] || "Not started" });
+}
+function cmtChip(id) { const n = commentsFor(id).length; return n ? h("span", { class: "chip cmt", title: n + " comments", text: "💬 " + n }) : null; }
+
+/* ================= Writes ================= */
+const chains = {};
+function onWriteError(e) {
+  console.warn(e);
+  if (e && e.code === "invalid_argument") { S.readOnly = true; renderChrome(); render(); toast("You have view-only access, so changes aren't saved."); }
+  else if (e && e.code === "quota_exceeded") toast("Storage is full. Delete old items and try again.");
+  else toast("Couldn't save. Check your connection and try again.");
+}
+function guard() { if (S.readOnly || !S.db) { toast(S.db ? "You have view-only access." : "Sign in to save changes."); return false; } return true; }
+function setState(id, patch, logText) {
+  if (!guard()) return;
+  const next = Object.assign({}, st(id), patch, { by: S.uid, at: Date.now() });
+  S.state[id] = next; render(); refreshDrawer();
+  chains[id] = (chains[id] || Promise.resolve()).then(() => S.db.collection("state").doc(id).set(next)).catch(onWriteError);
+  if (logText) logActivity(id, logText);
+}
+function logActivity(target, text) {
+  if (!S.db || S.readOnly) return;
+  S.db.collection("activity").add({ at: Date.now(), by: S.uid, target, text }).catch(() => {});
+}
+function toggleDone(id) {
+  const done = !isDone(id);
+  setState(id, { done }, (done ? "checked off" : "reopened"));
+}
+function addComment(target, text) {
+  if (!guard()) return Promise.resolve(false);
+  return S.db.collection("comments").add({ target, text, author: S.uid, at: Date.now() })
+    .then(() => { logActivity(target, "commented on"); return true; })
+    .catch(e => { onWriteError(e); return false; });
+}
+function deleteComment(c) { if (!guard()) return; S.db.collection("comments").doc(c.id).delete().catch(onWriteError); }
+function addItem(section, title, extra) {
+  if (!guard()) return;
+  const data = Object.assign({ section, title, by: S.uid, at: Date.now() }, extra || {});
+  S.db.collection("items").add(data).then(ref => logActivity(ref.id, "added")).catch(onWriteError);
+}
+function updateItem(id, patch) { if (!guard()) return; S.db.collection("items").doc(id).update(patch).catch(onWriteError); }
+function deleteItem(id) { if (!guard()) return; S.db.collection("items").doc(id).delete().then(() => logActivity(id, "deleted a task:")).catch(onWriteError); closeDrawer(); }
+
+/* ================= Router / chrome ================= */
+const VIEWS_ADMIN = [["access", "Access & data"]];
+const VIEWS_BASE = [["overview", "Overview"], ["schematic", "Schematic"], ["review", "Review"], ["steps", "12 Steps"], ["timeline", "Timeline"], ["properties", "Properties"], ["decisions", "Decisions"], ["manual", "Family manual"], ["team", "Team"], ["activity", "Activity"]];
+let VIEWS = VIEWS_BASE;
+function curView() { const v = location.hash.slice(1); return VIEWS.some(x => x[0] === v) ? v : "overview"; }
+function renderChrome() {
+  if (!S.ready) return;
+  const tabs = document.getElementById("tabs"); tabs.replaceChildren();
+  const cur = curView();
+  const openDec = DECISIONS.filter(d => !st(d.id).decision || st(d.id).decision === "open").length;
+  VIEWS.forEach(([id, label]) => {
+    const a = h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null }, label);
+    if (id === "decisions") a.append(h("span", { class: "ct", text: openDec + " open" }));
+    if (id === "review") a.append(h("span", { class: "ct", text: openIssues().length + " open" }));
+    tabs.append(a);
+  });
+  const sync = document.getElementById("sync");
+  sync.className = "sync " + (S.live ? (S.readOnly ? "ro" : "live") : "");
+  sync.lastChild.textContent = !S.live ? "Connecting…" : (S.readOnly ? "View only" : "Live · saved for everyone");
+  document.getElementById("hdr-title").textContent = META.title || "Trust Tracker";
+  document.getElementById("hdr-sub").textContent = META.subtitle || "";
+  document.title = (META.title || "Trust") + " Tracker";
+  const me = document.getElementById("me"); me.replaceChildren();
+  if (S.uid) me.append(h("span", { text: (S.names[S.uid] && S.names[S.uid].name) || S.email || "" }), h("button", { class: "btn ghost", style: "padding:3px 8px;font-size:13px", onclick: () => openProfile(), text: "Profile" }));
+}
+window.addEventListener("hashchange", () => { renderChrome(); render(); window.scrollTo(0, 0); });
+
+function render() {
+  if (!S.ready) return;
+  const v = curView(); const root = document.getElementById("view"); root.replaceChildren();
+  if (S.live && S.readOnly) root.append(h("div", { class: "banner", text: "You have view-only access. Ask an admin to move you to the editors list to check items off and comment." }));
+  ({ access: vAccess, schematic: vSchematic, review: vReview, overview: vOverview, steps: vSteps, timeline: vTimeline, properties: vProps, decisions: vDecisions, manual: vManual, team: vTeam, activity: vActivity })[v](root);
+}
+
+/* ================= Views ================= */
+function issueStatus(i) { return st(i.id).istatus || "open"; }
+function openIssues() { return ISSUES.filter(i => { const s = issueStatus(i); return s === "open" || s === "working"; }); }
+function vReview(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: META.reviewEyebrow || "Review" }), h("h2", { text: "What could go wrong" }),
+    h("p", { text: META.reviewIntro || "" }))));
+  const counts = h("div", { class: "grid g-4" });
+  ["critical", "high", "medium"].forEach(k => { const all = ISSUES.filter(i => i.sev === k); const open = all.filter(i => openIssues().includes(i)).length;
+    counts.append(h("div", { class: "panel stat" }, h("div", { class: "v", text: open + " / " + all.length }), h("div", { class: "l", text: SEV[k][0] + " findings still open" }))); });
+  root.append(counts);
+  ["critical", "high", "medium"].forEach(k => {
+    const panel = h("div", { class: "panel" });
+    ISSUES.filter(i => i.sev === k).forEach(i => {
+      const s = issueStatus(i); const lab = ISSUE_STATUSES.find(x => x[0] === s)[1]; const closed = s === "resolved" || s === "na";
+      panel.append(h("div", { class: "dec", onclick: () => openDrawer(i.id), style: closed ? "opacity:.6" : null },
+        h("div", { style: "min-width:0" }, h("div", { class: "q", text: i.title }), h("div", { class: "ctx", text: i.sources })),
+        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed ? lab : s === "working" ? lab : SEV[k][0] })),
+        h("div", { class: "a", text: i.detail }),
+        h("div", { class: "a has", text: (st(i.id).note ? "Resolution: " + st(i.id).note : "Action: " + i.action) })));
+    });
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: SEV[k][0] }), h("span", { class: "range", text: k === "critical" ? "Resolve before the Dec 4 and Dec 11 targets" : k === "high" ? "Resolve before the gift" : "Resolve before filing" })), panel));
+  });
+}
+
+function resolveLink(l) {
+  if (!l.startsWith("task:")) return ENT[l] ? l : null;
+  const [, sid, sub] = l.split(":"); const s = STEPS.find(x => x.id === sid);
+  const t = s && s.tasks.find(t => t.title.toLowerCase().includes(sub.toLowerCase()));
+  return t ? t.id : null;
+}
+function linkStatus(id) {
+  const e = ENT[id]; if (!e) return ["", ""];
+  if (e.kind === "step") { const v = stepStatus(e.ref); return [v, STATUS_LABEL[v]]; }
+  if (e.kind === "task" || e.kind === "pcheck") return isDone(id) ? ["done", "Done"] : ["", "Open"];
+  if (e.kind === "prop") { const n = e.ref.checks.length, d = e.ref.checks.filter(c => isDone(c.id)).length; return [d === n ? "done" : d ? "progress" : "", d + "/" + n + " checks"]; }
+  if (e.kind === "decision") { const v = st(id).decision || "open"; return [v === "open" ? "" : v, v === "decided" ? "Decided" : v === "deferred" ? "Deferred" : "Open"]; }
+  if (e.kind === "issue") { const v = issueStatus(e.ref); const closed = v === "resolved" || v === "na"; return [closed ? "done" : SEV[e.ref.sev][1], closed ? ISSUE_STATUSES.find(x => x[0] === v)[1] : SEV[e.ref.sev][0] + " finding"]; }
+  if (e.kind === "manual") { const v = st(id).mstatus || ""; return [v === "final" ? "done" : v ? "progress" : "", MANUAL_STATUSES.find(x => x[0] === v)[1]]; }
+  return ["", ""];
+}
+function schItem(id) { return SCH_NODES.find(n => n.id === id) || SCH_EDGES.find(e => e.id === id); }
+function schSchemStatus(n) {
+  const links = n.links.map(resolveLink).filter(Boolean);
+  const step = links.find(l => ENT[l].kind === "step");
+  const issues = links.filter(l => ENT[l].kind === "issue" && openIssues().includes(ENT[l].ref)).length;
+  return { step: step ? stepStatus(ENT[step].ref) : null, issues };
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs, ...kids) { const el = document.createElementNS(SVGNS, tag); for (const k in attrs || {}) if (attrs[k] != null) el.setAttribute(k, attrs[k]); kids.flat().forEach(c => c != null && el.append(c instanceof Node ? c : document.createTextNode(String(c)))); return el; }
+const DOT = { done: "var(--ok)", progress: "var(--info)", blocked: "var(--bad)", notstarted: "var(--faint)" };
+
+function vSchematic(root) {
+  if (!S.sch) S.sch = { view: "all", codes: true, sel: "n-trust" };
+  const view = SCH_VIEWS.find(v => v[0] === S.sch.view);
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "The structure, with the tax code behind each piece" }),
+    h("p", null, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
+  const seg = h("div", { class: "seg scroll", role: "group", "aria-label": "Highlight" }, SCH_VIEWS.map(v => h("button", { "aria-pressed": S.sch.view === v[0] ? "true" : "false", text: v[1], onclick: () => { S.sch.view = v[0]; render(); } })));
+  const tog = h("label", { style: "display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer" },
+    h("input", { type: "checkbox", id: "sch-codes", checked: S.sch.codes, onchange: e => { S.sch.codes = e.target.checked; render(); } }), "Show tax codes");
+  root.append(h("div", { class: "toolbar" }, seg, tog));
+  if (view[3]) root.append(h("div", { class: "panel", style: "padding:12px 16px;font-size:14px" }, view[3]));
+
+  const hi = view[2]; const dimmed = id => hi && !hi.includes(id);
+  const svg = sv("svg", { viewBox: "-6 -6 1182 618", role: "img", "aria-label": (META.title || "Trust") + " structure diagram", class: S.sch.codes ? "" : "hidecodes" });
+  SCH_FRAMES.forEach(f => { svg.append(sv("rect", { class: "fr", x: f[1], y: f[2], width: f[3], height: f[4], rx: 6, "stroke-dasharray": f[0] === "future" ? "6 4" : null }),
+    sv("text", { class: "fr-l", x: f[0] === "vsg" ? f[1] + f[3] - 10 : f[1] + 10, y: f[2] + 16, "text-anchor": f[0] === "vsg" ? "end" : "start" }, f[5])); });
+  svg.append(sv("defs", null, sv("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "currentColor" }))));
+  // internal edges (not clickable)
+  const plain = [[[150, 278], [110, 342], true], [[230, 278], [300, 342], false], [[578, 264], [578, 306], false]];
+  plain.forEach(p => svg.append(sv("line", { class: "ed" + (p[2] ? " dash" : ""), x1: p[0][0], y1: p[0][1], x2: p[1][0], y2: p[1][1], "marker-end": "url(#arr)", style: "color:var(--ink)" + (dimmed(p[0][0] < 400 ? "n-snt" : "n-fdn") ? ";opacity:.18" : "") })));
+  svg.append(sv("line", { class: "ed", x1: 965, y1: 258, x2: 965, y2: 412, style: hi && !hi.includes("n-vsg") ? "opacity:.18" : null }));
+  SCH_EDGES.forEach(e => {
+    const g = sv("g", { class: "eg" + (dimmed(e.id) ? " dim" : ""), tabindex: 0, role: "button", "aria-label": e.label });
+    g.append(sv("polyline", { class: "ed" + (e.teal ? " teal" : "") + (e.dash ? " dash" : ""), points: e.pts.map(p => p.join(",")).join(" "), "marker-end": "url(#arr)", style: "color:" + (e.teal ? "var(--accent)" : "var(--ink)") }));
+    g.append(sv("polyline", { points: e.pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "transparent", "stroke-width": 14 }));
+    g.append(sv("text", { class: "el", x: e.lx, y: e.ly + 10 }, e.label), sv("text", { class: "cd", x: e.lx, y: e.ly + 24 }, e.code));
+    g.addEventListener("click", () => { S.sch.sel = e.id; render(); });
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = e.id; render(); } });
+    svg.append(g);
+  });
+  SCH_NODES.forEach(n => {
+    const g = sv("g", { class: "nd" + (n.teal ? " teal" : "") + (n.dash ? " dash" : "") + (S.sch.sel === n.id ? " sel" : "") + (dimmed(n.id) ? " dim" : ""), tabindex: 0, role: "button", "aria-label": n.title });
+    g.append(sv("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 4 }));
+    if (n.inline) {
+      g.append(sv("text", { x: n.x + n.w / 2, y: n.y + 22, "text-anchor": "middle" }, sv("tspan", { class: "t1", fill: "var(--accent)" }, n.title + "  "), sv("tspan", { class: "t2" }, n.inline + "   "), sv("tspan", { class: "cd" }, n.code)));
+    } else {
+      const lines = [[n.title, "t1"]].concat(n.subs.map(t => [t, "t2"])).concat(n.code ? [[n.code, "cd"]] : []);
+      const lh = 15, total = (lines.length - 1) * lh; let y = n.y + n.h / 2 - total / 2 + 4;
+      lines.forEach(l => { g.append(sv("text", { class: l[1], x: n.x + n.w / 2, y, "text-anchor": "middle" }, l[0])); y += lh; });
+    }
+    const ss = schSchemStatus(n);
+    if (ss.step) g.append(sv("circle", { class: "sdot", cx: n.x + n.w - 8, cy: n.y + 8, r: 6, fill: DOT[ss.step] }));
+    if (ss.issues) { const cx = n.x + 10, cy = n.y + 8; g.append(sv("circle", { class: "iss", cx, cy, r: 8 }), sv("text", { class: "iss-t", x: cx, y: cy + 3.5, "text-anchor": "middle" }, String(ss.issues))); }
+    g.addEventListener("click", () => { S.sch.sel = n.id; render(); });
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = n.id; render(); } });
+    svg.append(g);
+  });
+  const canvas = h("div", { class: "panel sch-canvas" }, svg,
+    h("div", { class: "legend", style: "margin-top:10px" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
+      h("span", null, h("i", { style: "background:var(--bad)" }), "Open findings"), h("span", { class: "code-red", text: "Red = IRC and regulation references, for counsel to confirm" })));
+  // side panel
+  const it = schItem(S.sch.sel) || SCH_NODES[1];
+  const left = h("div", null, h("div", { class: "eyebrow", text: it.pts ? "Connection · selected" : "Selected piece" }), h("h3", { text: it.title || it.label }),
+    h("p", { style: "margin:0;font-size:14px;color:var(--sub)", text: it.desc }),
+    h("div", { class: "eyebrow", text: "Tax code" }), h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))));
+  const right = h("div");
+  const side = h("aside", { class: "panel sch-side", "aria-live": "polite" }, left, right);
+  const links = it.links.map(resolveLink).filter(Boolean);
+  if (links.length) { right.append(h("div", { class: "eyebrow", text: "In the tracker" }));
+    const ul = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
+    links.forEach(l => { const [cls, lab] = linkStatus(l); ul.append(h("button", { class: "btn", style: "display:flex;justify-content:space-between;gap:8px;text-align:left;align-items:center", onclick: () => openDrawer(l) },
+      h("span", { style: "min-width:0", text: entTitle(l) }), lab ? h("span", { class: "chip " + cls, text: lab }) : null)); });
+    right.append(ul); }
+  right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
+  root.append(h("div", { class: "sch-wrap" }, canvas, side));
+}
+
+function vOverview(root) {
+  const all = STEPS.flatMap(stepTasks); const done = all.filter(isDone).length;
+  const stepsDone = STEPS.filter(s => stepStatus(s) === "done").length;
+  const propChecks = PROPS.flatMap(p => p.checks.map(c => c.id)); const pDone = propChecks.filter(isDone).length;
+  const decs = DECISIONS.filter(d => st(d.id).decision === "decided").length;
+  const meet = META.meetingDate ? daysUntil(META.meetingDate) : -1; const ml = META.meetingLabel || "Meeting";
+  root.append(h("div", { class: "section-head" },
+    h("div", null, h("div", { class: "eyebrow", text: meet > 0 ? ml + " in " + meet + (meet === 1 ? " day" : " days") : meet === 0 ? ml + " today" : "Implementation under way" }),
+      h("h2", { text: META.headline || "" }),
+      h("p", { text: META.purpose || "" }))));
+
+  const stats = h("div", { class: "grid g-4" });
+  const stat = (v, l, pct) => h("div", { class: "panel stat" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
+  stats.append(stat(done + " / " + all.length, "Plan tasks checked off", all.length ? Math.round(done / all.length * 100) : 0),
+    stat(stepsDone + " / 12", "Steps complete", Math.round(stepsDone / 12 * 100)),
+    stat(decs + " / " + DECISIONS.length, "Decisions recorded", Math.round(decs / DECISIONS.length * 100)),
+    stat(pDone + " / " + propChecks.length, "Property checks done", Math.round(pDone / propChecks.length * 100)));
+  const crit = openIssues().filter(i => i.sev === "critical");
+  if (crit.length) root.append(h("a", { href: "#review", class: "banner", style: "text-decoration:none;display:block;background:var(--bad-soft);border-color:transparent" },
+    h("b", { text: crit.length + " critical " + (crit.length === 1 ? "finding" : "findings") + " open: " }), crit.map(i => i.title).join(" · "), " →"));
+  root.append(stats);
+
+  const cols = h("div", { class: "grid g-2" });
+  // Next up
+  const upcoming = STEPS.filter(s => stepStatus(s) !== "done").map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
+    .concat(S.items.filter(i => i.due && !isDone(i.id)).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: i.owner || "", status: "" })))
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
+  const next = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Next deadlines" }), h("a", { class: "linkish", href: "#timeline", text: "Timeline →" })));
+  if (!upcoming.length) next.append(h("div", { class: "empty", text: "Everything is checked off." }));
+  upcoming.forEach(u => {
+    const overdue = u.date < todayISO();
+    next.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(u.id) },
+      h("div", { style: "min-width:0" }, h("div", { class: "rt", text: u.title }), h("div", { class: "rs", text: u.sub })),
+      h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("span", { class: "mono", style: "font-size:13px;white-space:nowrap", text: u.label }), statusChip(u.status || "notstarted", overdue))));
+  });
+  // Phases
+  const ph = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Progress by phase" }), h("a", { class: "linkish", href: "#steps", text: "All steps →" })));
+  PHASES.forEach(p => {
+    const ss = STEPS.filter(s => s.phase === p.id); const ids = ss.flatMap(stepTasks); const d = ids.filter(isDone).length;
+    const pct = ids.length ? Math.round(d / ids.length * 100) : 0;
+    ph.append(h("div", { style: "padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px" },
+      h("div", { style: "display:flex;justify-content:space-between;gap:8px" }, h("b", { style: "font-weight:600", text: p.name }), h("span", { class: "mono", style: "font-size:13px;color:var(--sub)", text: d + "/" + ids.length + " · " + pct + "%" })),
+      h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })),
+      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ss.map(s => h("button", { class: "chip " + stepStatus(s), style: "border:0;cursor:pointer", title: s.title, onclick: () => openDrawer(s.id), text: s.n + " " + (STATUS_LABEL[stepStatus(s)] || "") })))));
+  });
+  cols.append(next, ph);
+  root.append(cols);
+
+  const nums = h("div", { class: "grid g-4" });
+  KEY_NUMBERS.forEach(k => nums.append(h("div", { class: "panel stat" }, h("div", { class: "v", style: "font-size:20px", text: k[0] }), h("div", { class: "l", style: "color:var(--ink);font-weight:500", text: k[1] }), h("div", { class: "note", text: k[2] }))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "The numbers" }), h("p", { text: META.numbersNote || "" }))), nums);
+
+  const recent = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Recent activity" }), h("a", { class: "linkish", href: "#activity", text: "All activity →" })));
+  actRows(recent, S.activity.slice(0, 6));
+  root.append(recent);
+}
+
+function actRows(panel, list) {
+  if (!list.length) { panel.append(h("div", { class: "empty", text: "No activity yet. Check off a task or leave a comment and it shows up here for everyone." })); return; }
+  list.forEach(a => panel.append(h("div", { class: "act" }, h("span", null, h("b", { style: "font-weight:600", text: nameOf(a.by) }), " " + a.text + " ",
+    h("a", { onclick: () => openDrawer(a.target), text: entTitle(a.target) })), h("time", { text: relTime(a.at) }))));
+}
+
+function matches(text) { return !S.q || text.toLowerCase().includes(S.q.toLowerCase()); }
+function vSteps(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "The 12 steps" }),
+    h("p", { text: "Tap a step or task to open it: set the owner, date, cost and status, and comment. Tick the box to check a task off. Each step's gate must be met before the next step." }))));
+  const search = h("input", { type: "text", id: "step-search", placeholder: "Search tasks", value: S.q, "aria-label": "Search tasks",
+    oninput: e => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById("step-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter" }, [["all", "All"], ["open", "Open"], ["done", "Done"]].map(([k, l]) =>
+    h("button", { "aria-pressed": S.filter === k ? "true" : "false", onclick: () => { S.filter = k; render(); }, text: l })));
+  root.append(h("div", { class: "toolbar" }, search, seg));
+
+  PHASES.forEach(p => {
+    const box = h("section", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: p.name }), h("span", { class: "range", text: p.range })));
+    STEPS.filter(s => s.phase === p.id).forEach(s => {
+      const status = stepStatus(s); const prog = stepProgress(s); const overdue = stepDue(s) < todayISO() && status !== "done";
+      const card = h("article", { class: "panel step" + (status === "done" ? " is-done" : "") });
+      card.append(h("div", { class: "step-head", onclick: () => openDrawer(s.id) },
+        h("div", { class: "step-no", text: status === "done" ? "✓" : s.n }),
+        h("div", { style: "min-width:0" }, h("div", { class: "step-title", text: s.title }),
+          h("div", { class: "step-meta" }, h("span", { class: "mono", text: stepDueLabel(s) }), h("span", { text: stepOwner(s) }), st(s.id).cost ? h("span", { text: "Est. " + st(s.id).cost }) : null)),
+        h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id))));
+      const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }));
+      if (s.tasksLabel) body.append(h("div", { class: "eyebrow", text: s.tasksLabel }));
+      const ul = h("ul", { class: "tasks" });
+      const rows = s.tasks.map(t => ({ id: t.id, title: t.title, who: t.who })).concat(customFor(s.id).map(i => ({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due })));
+      let shown = 0;
+      rows.forEach(t => {
+        const d = isDone(t.id);
+        if (S.filter === "open" && d) return; if (S.filter === "done" && !d) return; if (!matches(t.title + " " + t.who)) return;
+        shown++; ul.append(taskRow(t));
+      });
+      body.append(ul);
+      if (!shown && rows.length) ul.append(h("li", { class: "note", text: "No tasks match this filter." }));
+      body.append(h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate));
+      if (!S.readOnly) body.append(addTaskForm(s.id));
+      card.append(body);
+      box.append(card);
+    });
+    root.append(box);
+  });
+  // General tasks
+  const gen = h("section", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: "Other tasks" }), h("span", { class: "range", text: "Anything that doesn't belong to one step" })));
+  const gp = h("div", { class: "panel", style: "padding:12px 16px;display:flex;flex-direction:column;gap:10px" });
+  const gl = h("ul", { class: "tasks" });
+  customFor("general").forEach(i => { const d = isDone(i.id); if (S.filter === "open" && d) return; if (S.filter === "done" && !d) return; if (!matches(i.title)) return; gl.append(taskRow({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due })); });
+  if (!gl.children.length) gl.append(h("li", { class: "note", text: "No other tasks yet." }));
+  gp.append(gl); if (!S.readOnly) gp.append(addTaskForm("general"));
+  gen.append(gp); root.append(gen);
+}
+function taskRow(t) {
+  const d = isDone(t.id); const s = st(t.id);
+  const meta = [t.who, t.due ? "Due " + fmtDate(t.due) : null, d && s.by !== undefined ? "Done by " + nameOf(s.by) : null].filter(Boolean).join(" · ");
+  return h("li", { class: "task" + (d ? " done" : "") },
+    h("input", { type: "checkbox", class: "cb", checked: d, disabled: S.readOnly, "aria-label": "Done: " + t.title, onchange: () => toggleDone(t.id) }),
+    h("div", { class: "t-title", onclick: () => openDrawer(t.id) }, h("div", { class: "t-main", text: t.title }), meta ? h("div", { class: "t-who", text: meta }) : null),
+    h("div", { class: "t-side" }, t.custom ? h("span", { class: "chip", text: "Added" }) : null, cmtChip(t.id)));
+}
+function addTaskForm(section) {
+  const inp = h("input", { type: "text", id: "add-" + section, placeholder: "Add a task", "aria-label": "New task" });
+  const own = h("input", { type: "text", id: "add-own-" + section, placeholder: "Owner", "aria-label": "Owner", style: "flex:0 1 140px;min-width:0" });
+  const due = h("input", { type: "date", id: "add-due-" + section, "aria-label": "Due date", style: "flex:0 1 150px;min-width:0" });
+  const f = h("form", { class: "add-row", onsubmit: e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+    addItem(section, v.slice(0, 300), { owner: own.value.trim().slice(0, 120), due: due.value || "" }); inp.value = ""; own.value = ""; due.value = ""; } },
+    inp, own, due, h("button", { class: "btn", type: "submit", text: "Add" }));
+  return f;
+}
+
+function vTimeline(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Timeline" }),
+    h("p", { text: "Every step, milestone and dated task in order. Change a step's target date from its detail panel and the timeline follows." }))));
+  const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
+    .concat(MILESTONES.map(m => ({ id: m.id, date: m.date, label: fmtDate(m.date), title: m.title, sub: m.sub, milestone: true, status: isDone(m.id) ? "done" : "" })))
+    .concat(S.items.filter(i => i.due).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: [i.owner, i.section !== "general" && ENT[i.section] ? ENT[i.section].title : null].filter(Boolean).join(" · "), status: isDone(i.id) ? "done" : "" })))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.milestone ? -1 : 1));
+  const tl = h("div", { class: "tl" }); const today = todayISO(); let todayPlaced = false;
+  const months = {};
+  ev.forEach(e => { const k = e.date.slice(0, 7); (months[k] = months[k] || []).push(e); });
+  Object.keys(months).sort().forEach(k => {
+    const [y, m] = k.split("-").map(Number);
+    const list = h("div", { class: "tl-list" });
+    months[k].forEach(e => {
+      if (!todayPlaced && e.date >= today && k === today.slice(0, 7)) { list.append(h("div", { class: "tl-today", text: "Today · " + fmtDate(today) })); todayPlaced = true; }
+      const overdue = e.date < today && e.status !== "done";
+      list.append(h("div", { class: "panel tl-item" + (e.status === "done" ? " done" : overdue ? " overdue" : "") + (e.milestone ? " milestone" : ""), onclick: () => openDrawer(e.id) },
+        h("div", { class: "tl-date", text: e.label }),
+        h("div", { class: "tl-title" }, e.title, e.sub ? h("small", { text: e.sub }) : null),
+        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(e.id), e.milestone && e.status !== "done" ? (overdue ? h("span", { class: "chip overdue", text: "Confirm" }) : h("span", { class: "chip est", text: "Milestone" })) : statusChip(e.status || "notstarted", overdue))));
+    });
+    tl.append(h("div", { class: "tl-month" }, h("h3", { text: new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) }), list));
+  });
+  root.append(tl);
+}
+
+function vProps(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Property register" }),
+    h("p", { text: META.propsIntro || "" }))));
+  PROP_GROUPS.forEach(g => {
+    root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: g.name }), h("p", { text: g.note }))));
+    const grid = h("div", { class: "grid g-2" });
+    PROPS.filter(p => p.group === g.id).forEach(p => {
+      const s = st("p-" + p.id); const val = s.value || p.value;
+      const est = !p.appraised && /\$/.test(val) && !s.value;
+      const card = h("article", { class: "panel prop" },
+        h("div", { class: "prop-top" },
+          h("div", { style: "min-width:0" }, h("h3", { onclick: () => openDrawer("p-" + p.id), text: p.name }), h("div", { class: "addr", text: p.addr })),
+          h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("div", { class: "val", text: val }),
+            p.appraised && !s.value ? h("span", { class: "chip done", text: "Appraised" }) : est ? h("span", { class: "chip est", text: "Estimate" }) : null)),
+        h("dl", { class: "kv" }, h("dt", { text: "Legal owner" }), h("dd", { text: s.owner || p.owner }), h("dt", { text: "Destination" }), h("dd", { text: s.dest || p.dest })),
+        h("div", { class: "open-item", text: "Open: " + (s.open || p.open) }),
+        h("div", { class: "checks" }, p.checks.map(c => h("button", { class: "check" + (isDone(c.id) ? " on" : ""), disabled: S.readOnly, "aria-pressed": isDone(c.id) ? "true" : "false", onclick: () => toggleDone(c.id) }, h("span", { class: "dot" }), c.title))),
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, h("button", { class: "linkish", style: "font-size:13px", onclick: () => openDrawer("p-" + p.id), text: "Details & comments" }), cmtChip("p-" + p.id)));
+      grid.append(card);
+    });
+    root.append(grid);
+  });
+}
+
+function vDecisions(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Decisions" }),
+    h("p", { text: META.decisionsIntro || "" }))));
+  DEC_GROUPS.forEach(g => {
+    const panel = h("div", { class: "panel" });
+    DECISIONS.filter(d => d.group === g.id).forEach(d => {
+      const s = st(d.id); const status = s.decision || "open";
+      panel.append(h("div", { class: "dec", onclick: () => openDrawer(d.id) },
+        h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), h("div", { class: "ctx", text: d.ctx })),
+        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Deferred" : "Open" })),
+        h("div", { class: "a" + (s.answer ? " has" : ""), text: s.answer || "No answer recorded yet." })));
+    });
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: g.name })), panel));
+  });
+}
+
+function vManual(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Family manual" }),
+    h("p", { text: META.manualIntro || "" }))));
+  const panel = h("div", { class: "panel" });
+  MANUAL.forEach((m, i) => {
+    const s = st(m.id).mstatus || ""; const lab = MANUAL_STATUSES.find(x => x[0] === s)[1];
+    panel.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(m.id) },
+      h("div", { style: "display:flex;gap:10px;min-width:0" }, h("span", { class: "rule-n", text: i + 1 }), h("div", { style: "min-width:0" }, h("div", { class: "rt", text: m.title }), h("div", { class: "rs", text: m.text }))),
+      h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(m.id), h("span", { class: "chip " + (s === "final" ? "done" : s ? "progress" : ""), text: lab }))));
+  });
+  root.append(panel);
+  RULES.forEach(r => {
+    const p = h("div", { class: "panel" });
+    r.items.forEach((it, i) => p.append(h("div", { class: "row", style: "justify-content:flex-start" }, h("span", { class: "rule-n", text: i + 1 }), h("div", null, h("div", { class: "rt", text: it[0] }), h("div", { class: "rs", text: it[1] })))));
+    p.append(h("div", { class: "row" }, h("div", { class: "rs", style: "color:var(--brass)" }, h("b", { text: "Why it matters: " }), r.why)));
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: r.title }), h("span", { class: "range", text: "Operating rules for the bookkeeper" })), p));
+  });
+}
+
+function vTeam(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Open work for each person or firm, matched by the owner named on each step and task." }))));
+  const panel = h("div", { class: "panel" });
+  const keys = META.teamKeys || {};
+  const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "" })));
+  TEAM.forEach(([n, role]) => {
+    const ks = keys[n] || [n]; const open = allTasks.filter(t => !isDone(t.id) && ks.some(k => t.who.includes(k))).length;
+    panel.append(h("div", { class: "row" }, h("div", null, h("div", { class: "rt", text: n }), h("div", { class: "rs", text: role })), h("span", { class: "chip", text: open + " open" })));
+  });
+  root.append(panel);
+}
+
+function vActivity(root) {
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Activity" }), h("p", { text: "The latest 60 changes and comments, newest first." }))));
+  const panel = h("div", { class: "panel" }); actRows(panel, S.activity); root.append(panel);
+}
+
+/* ================= Drawer ================= */
+function openDrawer(id) {
+  const ent = ENT[id] || (S.items.find(i => i.id === id) ? { kind: "custom" } : null);
+  if (!ent) { toast("That item was deleted."); return; }
+  S.drawer = id;
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const scrim = h("div", { class: "scrim", onclick: closeDrawer });
+  const title = h("h2", { id: "d-title" });
+  const ctrl = h("div", { class: "d-sec", id: "d-ctrl" });
+  const thread = h("div", { class: "cmt-list", id: "d-thread" });
+  const ta = h("textarea", { id: "d-comment", placeholder: S.readOnly ? "You have view-only access" : "Add a comment for the team", disabled: S.readOnly, maxlength: "4000", "aria-label": "Comment" });
+  const post = h("button", { class: "btn primary", type: "submit", disabled: S.readOnly, text: "Post comment" });
+  const form = h("form", { class: "d-sec", onsubmit: e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return; post.disabled = true;
+    addComment(id, v).then(ok => { post.disabled = false; if (ok) ta.value = ""; }); } }, ta, h("div", null, post));
+  const drawer = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "d-title" },
+    h("div", { class: "d-head" }, h("div", { style: "min-width:0" }, h("div", { class: "eyebrow", id: "d-kind" }), title), h("button", { class: "btn ghost", "aria-label": "Close", onclick: closeDrawer, text: "✕" })),
+    h("div", { class: "d-body" }, h("div", { class: "d-sec", id: "d-info" }), ctrl,
+      h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "Comments" }), thread, form),
+      h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "History" }), h("div", { id: "d-hist", class: "note" }))));
+  root.append(scrim, drawer);
+  buildDrawerInfo(id); buildDrawerControls(id); refreshDrawer();
+  setTimeout(() => drawer.querySelector(".d-head button").focus(), 0);
+}
+function closeDrawer() { S.drawer = null; document.getElementById("drawer-root").replaceChildren(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.drawer) closeDrawer(); });
+
+function buildDrawerInfo(id) {
+  const ent = ENT[id]; const info = document.getElementById("d-info"); const kind = document.getElementById("d-kind");
+  info.replaceChildren();
+  if (!ent) { const it = S.items.find(i => i.id === id); kind.textContent = "Added task"; document.getElementById("d-title").textContent = it.title;
+    const where = it.section === "general" ? "Other tasks" : ENT[it.section] ? ENT[it.section].title : "";
+    info.append(h("p", { text: "Added by " + nameOf(it.by) + " · " + relTime(it.at) + (where ? " · " + where : "") })); return; }
+  document.getElementById("d-title").textContent = ent.kind === "step" ? ent.ref.title : ent.title;
+  if (ent.kind === "step") { const s = ent.ref; kind.textContent = "Step " + s.n + " of 12 · " + PHASES.find(p => p.id === s.phase).name;
+    info.append(h("p", null, h("b", { text: "What: " }), s.what), h("p", null, h("b", { text: "What it does: " }), s.does), h("p", null, h("b", { text: "Deliverable: " }), s.deliverable), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
+  if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Owner: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }), h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
+  if (ent.kind === "prop") { const p = ent.ref; kind.textContent = "Property"; info.append(h("p", { text: p.addr }), h("p", null, h("b", { text: "From the plan: " }), p.value + (p.appraised ? " (appraised)" : " (estimate)") + " · " + p.owner + " → " + p.dest)); }
+  if (ent.kind === "pcheck") { kind.textContent = "Property check"; info.append(h("button", { class: "linkish", onclick: () => openDrawer("p-" + ent.parent.id), text: "Open " + ent.parent.name + " →" })); }
+  if (ent.kind === "decision") { kind.textContent = "Decision"; info.append(h("p", { text: ent.ref.ctx })); }
+  if (ent.kind === "manual") { kind.textContent = META.manualKind || "Family manual"; info.append(h("p", { text: ent.ref.text })); }
+  if (ent.kind === "issue") { const i = ent.ref; kind.textContent = "Finding · " + SEV[i.sev][0];
+    info.append(h("p", { text: i.detail }), h("p", null, h("b", { text: "Action: " }), i.action), h("p", { class: "note", text: "Sources: " + i.sources }),
+      i.link ? h("button", { class: "linkish", onclick: () => openDrawer(i.link), text: "Open " + entTitle(i.link) + " →" }) : null); }
+  if (ent.kind === "schem") { const n = ent.ref; kind.textContent = "Schematic";
+    info.append(h("p", { text: n.desc }), h("ul", { class: "codes" }, n.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1])))); }
+  if (ent.kind === "milestone") { kind.textContent = "Milestone · " + fmtDate(ent.ref.date); info.append(h("p", { text: ent.ref.sub })); }
+}
+function field(label, input) { return [h("label", { for: input.id, text: label }), input]; }
+function textField(id, key, label, placeholder, logLabel) {
+  const inp = h("input", { type: "text", id: "f-" + key, "data-key": key, placeholder: placeholder || "", disabled: S.readOnly, maxlength: "500" });
+  inp.addEventListener("change", () => setState(id, { [key]: inp.value.trim() }, "updated " + logLabel + " on"));
+  return field(label, inp);
+}
+function buildDrawerControls(id) {
+  const ent = ENT[id]; const c = document.getElementById("d-ctrl"); c.replaceChildren();
+  const f = h("div", { class: "fields" });
+  if (!ent) { // custom item
+    const it = S.items.find(i => i.id === id);
+    const done = h("input", { type: "checkbox", class: "cb", id: "f-done", "data-key": "done", disabled: S.readOnly, onchange: () => toggleDone(id) });
+    const t = h("input", { type: "text", id: "f-title", value: it.title, disabled: S.readOnly, maxlength: "300", onchange: e => { const v = e.target.value.trim(); if (v) updateItem(id, { title: v }); } });
+    const o = h("input", { type: "text", id: "f-iowner", value: it.owner || "", disabled: S.readOnly, maxlength: "120", onchange: e => updateItem(id, { owner: e.target.value.trim() }) });
+    const d = h("input", { type: "date", id: "f-idue", value: it.due || "", disabled: S.readOnly, onchange: e => updateItem(id, { due: e.target.value }) });
+    f.append(...field("Done", done), ...field("Task", t), ...field("Owner", o), ...field("Due", d));
+    c.append(f);
+    if (!S.readOnly) { const del = h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" });
+      const b = h("button", { class: "btn danger", text: "Delete task", onclick: () => { del.replaceChildren(h("span", { class: "note", text: "Delete for everyone?" }), h("button", { class: "btn danger", text: "Delete", onclick: () => deleteItem(id) }), h("button", { class: "btn ghost", text: "Cancel", onclick: () => buildDrawerControls(id) })); } });
+      del.append(b); c.append(del); }
+    return;
+  }
+  if (ent.kind === "step") {
+    const sel = h("select", { id: "f-status", "data-key": "status", disabled: S.readOnly }, STATUS.map(([v, l]) => h("option", { value: v, text: l })));
+    sel.addEventListener("change", () => setState(id, { status: sel.value }, sel.value ? "set status to " + STATUS_LABEL[sel.value] + " on" : "set status to automatic on"));
+    const due = h("input", { type: "date", id: "f-due", "data-key": "due", disabled: S.readOnly });
+    due.addEventListener("change", () => setState(id, { due: due.value }, "changed the target date of"));
+    f.append(...field("Status", sel), ...textField(id, "owner", "Owner", ent.ref.owner, "the owner"), ...field("Target date", due), ...textField(id, "cost", "Est. cost", "e.g. $8,500", "the cost estimate"));
+    c.append(h("div", { class: "eyebrow", text: "Action register" }), f, h("div", { class: "note", text: "Plan target: " + ent.ref.dueLabel + ". Leave status on Auto to follow the task checkboxes." }));
+    const ul = h("ul", { class: "tasks", id: "d-tasks" }); c.append(h("div", { class: "eyebrow", text: "Tasks" }), ul);
+    return;
+  }
+  if (ent.kind === "prop") {
+    f.append(...textField(id, "value", "Value", ent.ref.value, "the value"), ...textField(id, "owner", "Legal owner", ent.ref.owner, "the legal owner"), ...textField(id, "dest", "Destination", ent.ref.dest, "the destination"), ...textField(id, "open", "Open item", ent.ref.open, "the open item"));
+    c.append(h("div", { class: "eyebrow", text: "Register entry" }), f, h("div", { class: "note", text: "Leave a field empty to show the plan's value." }), h("div", { class: "eyebrow", text: "Checks" }), h("div", { class: "checks", id: "d-checks" }));
+    return;
+  }
+  if (ent.kind === "decision") {
+    const sel = h("select", { id: "f-decision", "data-key": "decision", disabled: S.readOnly }, [["open", "Open"], ["decided", "Decided"], ["deferred", "Deferred"]].map(([v, l]) => h("option", { value: v, text: l })));
+    sel.addEventListener("change", () => setState(id, { decision: sel.value }, "marked " + sel.value + ":"));
+    const ans = h("textarea", { id: "f-answer", "data-key": "answer", disabled: S.readOnly, maxlength: "2000", placeholder: "What was decided, by whom, and any conditions" });
+    ans.addEventListener("change", () => setState(id, { answer: ans.value.trim() }, "recorded the answer to"));
+    f.append(...field("Status", sel)); c.append(f, h("label", { for: "f-answer", class: "note", text: "Answer" }), ans);
+    return;
+  }
+  if (ent.kind === "manual") {
+    const sel = h("select", { id: "f-mstatus", "data-key": "mstatus", disabled: S.readOnly }, MANUAL_STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
+    sel.addEventListener("change", () => setState(id, { mstatus: sel.value }, "set status to " + MANUAL_STATUSES.find(x => x[0] === sel.value)[1] + " on"));
+    f.append(...field("Status", sel)); c.append(f);
+    return;
+  }
+  if (ent.kind === "issue") {
+    const sel = h("select", { id: "f-istatus", "data-key": "istatus", disabled: S.readOnly }, ISSUE_STATUSES.map(([v, l]) => h("option", { value: v, text: l })));
+    sel.addEventListener("change", () => setState(id, { istatus: sel.value }, "marked " + ISSUE_STATUSES.find(x => x[0] === sel.value)[1].toLowerCase() + ":"));
+    f.append(...field("Status", sel), ...textField(id, "owner", "Owner", "Who is resolving this", "the owner"), ...textField(id, "note", "Resolution", "What was found or decided", "the resolution"));
+    c.append(f); return;
+  }
+  if (ent.kind === "schem") { c.append(h("button", { class: "linkish", onclick: () => { closeDrawer(); location.hash = "#schematic"; }, text: "Back to the schematic →" })); return; }
+  // task, pcheck, milestone: done toggle
+  const done = h("input", { type: "checkbox", class: "cb", id: "f-done", "data-key": "done", disabled: S.readOnly, onchange: () => toggleDone(id) });
+  f.append(...field(ent.kind === "milestone" ? "Confirmed / met" : "Done", done));
+  c.append(f, h("div", { class: "note", id: "d-doneby" }));
+}
+function refreshDrawer() {
+  const id = S.drawer; if (!id) return;
+  if (!ENT[id] && !S.items.find(i => i.id === id)) { closeDrawer(); return; }
+  const s = st(id);
+  document.querySelectorAll("#d-ctrl [data-key]").forEach(el => {
+    if (el === document.activeElement) return;
+    const k = el.dataset.key;
+    if (el.type === "checkbox") el.checked = !!s[k];
+    else if (k === "decision" || k === "istatus") el.value = s[k] || "open";
+    else el.value = s[k] || "";
+  });
+  const it = S.items.find(i => i.id === id);
+  if (it) { const t = document.getElementById("f-title"); if (t && t !== document.activeElement) t.value = it.title; }
+  const doneBy = document.getElementById("d-doneby");
+  if (doneBy) doneBy.textContent = s.done ? "Checked off by " + nameOf(s.by) + " · " + relTime(s.at) : "";
+  const ent = ENT[id];
+  const tl = document.getElementById("d-tasks");
+  if (tl && ent && ent.kind === "step") { tl.replaceChildren(); ent.ref.tasks.map(t => ({ id: t.id, title: t.title, who: t.who })).concat(customFor(id).map(i => ({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due }))).forEach(t => tl.append(taskRow(t))); }
+  const ck = document.getElementById("d-checks");
+  if (ck && ent && ent.kind === "prop") { ck.replaceChildren(...ent.ref.checks.map(c => h("button", { class: "check" + (isDone(c.id) ? " on" : ""), disabled: S.readOnly, "aria-pressed": isDone(c.id) ? "true" : "false", onclick: () => toggleDone(c.id) }, h("span", { class: "dot" }), c.title))); }
+  const th = document.getElementById("d-thread"); th.replaceChildren();
+  const cs = commentsFor(id);
+  if (!cs.length) th.append(h("div", { class: "note", text: "No comments yet." }));
+  cs.forEach(c => th.append(h("div", { class: "cmt" }, h("div", { class: "c-meta" }, h("span", null, h("b", { text: nameOf(c.author) }), " · " + relTime(c.at)),
+    c.author === S.uid && !S.readOnly ? h("button", { class: "linkish", style: "font-size:12px", onclick: () => deleteComment(c), text: "Delete" }) : null), h("div", { class: "c-text", text: c.text }))));
+  const hist = document.getElementById("d-hist");
+  const acts = S.activity.filter(a => a.target === id).slice(0, 10);
+  hist.replaceChildren(...(acts.length ? acts.map(a => h("div", { text: nameOf(a.by) + " " + a.text + " this · " + relTime(a.at) })) : [h("div", { text: s.at ? "Last changed by " + nameOf(s.by) + " · " + relTime(s.at) : "No changes yet." })]));
+}
+
+/* ================= Boot (Firebase: anyone with the link + an invite code) ================= */
+let rT = null;
+function rerender() { clearTimeout(rT); rT = setTimeout(() => { renderChrome(); render(); refreshDrawer(); }, 30); }
+function gate(...kids) {
+  const g = document.getElementById("gate"); g.replaceChildren(h("div", { class: "gate-card panel" }, ...kids)); g.hidden = false;
+  document.getElementById("view").hidden = true; document.getElementById("tabs").replaceChildren();
+  document.getElementById("sync").hidden = true; document.getElementById("me").replaceChildren();
+  const f = g.querySelector("input"); if (f) setTimeout(() => f.focus(), 0);
+}
+function ungate() { const g = document.getElementById("gate"); g.hidden = true; g.replaceChildren(); document.getElementById("view").hidden = false; document.getElementById("sync").hidden = false; }
+function backendReady() {
+  return new Promise(res => {
+    if (window.TrustBackend) return res(window.TrustBackend);
+    window.addEventListener("trust-backend", () => res(window.TrustBackend), { once: true });
+    setTimeout(() => res(window.TrustBackend || null), 15000);
+  });
+}
+function signOutBtn(label) { return h("button", { class: "btn", type: "button", text: label || "Sign out on this device", onclick: () => S.B.auth.signOut() }); }
+const ROLE_LABEL = { admin: "Admin", editor: "Editor", viewer: "View only" };
+function urlCode() { try { return (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase(); } catch (e) { return ""; } }
+function clearUrlCode() { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+function newCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const a = new Uint32Array(12); crypto.getRandomValues(a);
+  const c = Array.from(a, n => abc[n % abc.length]).join(""); return c.slice(0, 4) + "-" + c.slice(4, 8) + "-" + c.slice(8);
+}
+function inviteLink(code) { return location.origin + location.pathname + "?code=" + encodeURIComponent(code); }
+
+function joinScreen(msg) {
+  const pre = urlCode();
+  const name = h("input", { type: "text", id: "join-name", maxlength: "80", autocomplete: "name", placeholder: "Your full name", "aria-label": "Your name" });
+  const code = h("input", { type: "text", id: "join-code", maxlength: "40", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "Invite code", "aria-label": "Invite code", value: pre });
+  const status = h("p", { role: "status", text: msg || "" });
+  const go = h("button", { class: "btn primary", type: "submit", text: "Join the tracker" });
+  const form = h("form", { style: "display:flex;flex-direction:column;gap:10px", onsubmit: async e => {
+    e.preventDefault(); const n = name.value.trim(), c = code.value.trim().toUpperCase();
+    if (!n) { status.textContent = "Enter your name so others know who made each change."; return; }
+    if (!c) { status.textContent = "Enter the invite code you were given."; return; }
+    go.disabled = true; status.textContent = "Checking the code…";
+    const role = await tryJoin(n.slice(0, 80), c);
+    go.disabled = false;
+    if (!role) { status.textContent = "That code didn't work. Check it with the person who invited you; codes can be replaced."; return; }
+    clearUrlCode(); startSession(S.user);
+  } }, h("label", { for: "join-name", class: "note", text: "Your name" }), name, h("label", { for: "join-code", class: "note", text: "Invite code" }), code, go);
+  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Your invite link already holds the code. Enter your name to join." : "Enter your name and the invite code you were given. No account or password needed." }),
+    form, status, h("p", { class: "note", text: "This device remembers you. On another device or browser, open the invite link again." }));
+  if (pre) setTimeout(() => name.focus(), 0);
+}
+async function tryJoin(name, code) {
+  const ref = S.B.db.collection("members").doc(S.user.uid);
+  for (const role of ["editor", "viewer", "admin"]) {
+    try { await ref.set({ role, name, code, at: Date.now() }); await S.B.db.collection("users").doc(S.user.uid).set({ name }); return role; } catch (e) {}
+  }
+  return null;
+}
+
+const unsubs = [];
+function teardown() { while (unsubs.length) { try { unsubs.pop()(); } catch (e) {} } S.ready = false; S.live = false; S.db = null; closeDrawer(); }
+
+async function startSession(u) {
+  teardown();
+  S.user = u; S.uid = u.uid; const db = S.B.db;
+  gate(h("p", { class: "note", text: "Loading…" }));
+  let me = null;
+  try { const m = await db.collection("members").doc(u.uid).get(); me = m.exists ? m.data() : null; } catch (e) { me = null; }
+  if (!me) return joinScreen();
+  if (urlCode()) clearUrlCode();
+  S.role = me.role; S.readOnly = S.role === "viewer"; S.db = db;
+  VIEWS = S.role === "admin" ? VIEWS_BASE.concat(VIEWS_ADMIN) : VIEWS_BASE;
+
+  let firstPlan = true;
+  await new Promise(resolve => {
+    unsubs.push(db.doc("plan/content").onSnapshot(snap => {
+      if (!snap.exists) {
+        if (S.role === "admin") gate(h("h2", { text: "Load the plan" }), h("p", { text: "The database is ready but has no plan yet. Choose the plan data file (trust-plan-data.json) to load the steps, properties, findings and schematic." }), importInput());
+        else gate(h("h2", { text: "Not ready yet" }), h("p", { text: "The tracker hasn't been loaded with its plan yet. Check back once the admin has finished setup." }));
+        resolve(); return;
+      }
+      try { applyPlan(JSON.parse(snap.data().json)); buildIndex(); } catch (e) { gate(h("h2", { text: "The plan data is damaged" }), h("p", { text: "An admin needs to load the plan file again from the Access & data tab." })); resolve(); return; }
+      S.ready = true; ungate(); rerender();
+      if (firstPlan) { firstPlan = false; resolve(); }
+    }, () => { gate(h("h2", { text: "Your access was removed" }), h("p", { text: "Ask the person who invited you for a new invite link." }), signOutBtn("Start over")); resolve(); }));
+  });
+  if (!S.ready && S.role !== "admin") return;
+
+  const timer = setTimeout(() => { if (!S.live) { S.live = true; renderChrome(); } }, 10000);
+  const onErr = e => { console.warn(e); clearTimeout(timer); S.live = true; renderChrome(); };
+  const ready = () => { clearTimeout(timer); S.live = true; };
+  unsubs.push(db.collection("state").onSnapshot(snap => { ready(); const m = {}; snap.docs.forEach(d => m[d.id] = d.data()); S.state = m; rerender(); }, onErr));
+  unsubs.push(db.collection("comments").orderBy("at", "asc").limit(1000).onSnapshot(snap => { ready(); S.comments = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
+  unsubs.push(db.collection("items").limit(500).onSnapshot(snap => { ready(); S.items = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
+  unsubs.push(db.collection("activity").orderBy("at", "desc").limit(60).onSnapshot(snap => { ready(); S.activity = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); rerender(); }, onErr));
+  unsubs.push(db.collection("users").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => m[d.id] = d.data()); S.names = m; rerender(); }, () => {}));
+  if (S.role === "admin") {
+    unsubs.push(db.collection("members").onSnapshot(snap => { S.members = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); if (curView() === "access") render(); }, () => {}));
+    unsubs.push(db.doc("config/codes").onSnapshot(snap => { S.codes = snap.exists ? snap.data() : {}; if (curView() === "access") render(); }, () => {}));
+  }
+}
+
+function openProfile() {
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const cur = S.names[S.uid] || {};
+  const inp = h("input", { type: "text", id: "profile-name", maxlength: "80", value: cur.name || "", "aria-label": "Your name" });
+  const st = h("p", { class: "note", role: "status" });
+  const close = () => root.replaceChildren();
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "profile-h" },
+    h("form", { class: "panel", onsubmit: async e => { e.preventDefault(); const v = inp.value.trim().slice(0, 80); if (!v) { st.textContent = "Enter the name others should see."; return; }
+        try { await S.db.collection("users").doc(S.uid).set({ name: v }); await S.db.collection("members").doc(S.uid).update({ name: v }); close(); toast("Saved"); } catch (err) { st.textContent = "Couldn't save. Try again."; } } },
+      h("h2", { id: "profile-h", style: "font-size:18px", text: "Your profile" }),
+      h("p", { class: "note", text: "Access: " + (ROLE_LABEL[S.role] || "") + ". Signing out on this device means you'll need the invite link again to come back." }),
+      h("label", { for: "profile-name", class: "note", text: "Name others see" }), inp, st,
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn primary", type: "submit", text: "Save" }), h("button", { class: "btn", type: "button", text: "Close", onclick: close }), signOutBtn()))));
+  setTimeout(() => inp.focus(), 0);
+}
+
+function importInput() {
+  const st = h("p", { class: "note", role: "status" });
+  const inp = h("input", { type: "file", id: "plan-file", accept: "application/json,.json", "aria-label": "Plan data file", onchange: async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try { const txt = await f.text(); const p = JSON.parse(txt);
+      if (!Array.isArray(p.STEPS) || !p.META) throw new Error("not a plan file");
+      if (txt.length > 900000) throw new Error("file is too large");
+      st.textContent = "Loading…";
+      await S.db.doc("plan/content").set({ json: txt, at: Date.now(), by: S.uid, name: f.name });
+      logActivity("plan", "loaded the plan data file " + f.name + " into");
+      st.textContent = "Loaded " + f.name + ".";
+    } catch (err) { st.textContent = "That file couldn't be loaded: " + ((err && err.message) || "check it's the plan JSON") + "."; }
+    e.target.value = ""; } });
+  return h("div", { style: "display:flex;flex-direction:column;gap:6px" }, inp, st);
+}
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = t, 1500); }
+  catch (e) { toast("Copy didn't work. Select the link and copy it."); }
+}
+function vAccess(root) {
+  if (S.role !== "admin") { root.append(h("div", { class: "empty", text: "Only admins can manage access." })); return; }
+  const codes = S.codes || {};
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Access & data" }),
+    h("p", { text: "Anyone with an invite link (or its code) can join with that role. Send the editor link to people who should check items off and comment, and the viewer link to people who should only read. Replacing a code stops it working for new joiners; people who already joined keep access until you remove them below." }))));
+  const grid = h("div", { class: "access-grid" });
+  [["editor", "Editor invite", "Check off, comment, add tasks."], ["viewer", "Viewer invite", "Read only."], ["admin", "Admin code", "Full control, including this page. Share sparingly."]].forEach(([role, label, hint]) => {
+    const code = codes[role] || "";
+    const link = code ? inviteLink(code) : "";
+    const linkBox = h("input", { type: "text", id: "link-" + role, readonly: true, value: role === "admin" ? code : link, "aria-label": label, onfocus: e => e.target.select() });
+    const copy = h("button", { class: "btn", type: "button", text: role === "admin" ? "Copy code" : "Copy link", disabled: !code });
+    copy.addEventListener("click", () => copyText(role === "admin" ? code : link, copy));
+    const confirmBox = h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" });
+    const regen = h("button", { class: "btn ghost", type: "button", text: code ? "Replace code" : "Create code", onclick: () => {
+      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "Old links stop working for new joiners." : "" }),
+        h("button", { class: "btn primary", type: "button", text: "Confirm", onclick: async () => {
+          try { await S.db.doc("config/codes").set(Object.assign({}, codes, { [role]: newCode() })); logActivity("access", "replaced the " + role + " invite code for"); toast("New " + role + " code created"); }
+          catch (e) { toast("Couldn't save the new code."); } } }),
+        h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => confirmBox.replaceChildren() })); } });
+    grid.append(h("div", null, h("label", { for: "link-" + role, style: "font-weight:600", text: label }), h("span", { class: "note", text: hint }), linkBox,
+      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, copy, regen), confirmBox));
+  });
+  root.append(h("div", { class: "panel", style: "padding:16px" }, grid));
+
+  // members
+  const members = (S.members || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+  const panel = h("div", { class: "panel" });
+  if (!members.length) panel.append(h("div", { class: "empty", text: "Nobody has joined yet." }));
+  members.forEach(m => {
+    const sel = h("select", { "aria-label": "Role for " + (m.name || "member"), disabled: m.id === S.uid }, ["admin", "editor", "viewer"].map(r => h("option", { value: r, text: ROLE_LABEL[r] })));
+    sel.value = m.role;
+    sel.addEventListener("change", async () => { try { await S.db.collection("members").doc(m.id).update({ role: sel.value }); logActivity("access", "changed " + (m.name || "a member") + "'s role for"); } catch (e) { toast("Couldn't change the role."); } });
+    const actions = h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, sel);
+    if (m.id !== S.uid) actions.append(h("button", { class: "btn danger", type: "button", text: "Remove", onclick: () => {
+      actions.replaceChildren(h("span", { class: "note", text: "Remove " + (m.name || "this person") + "?" }),
+        h("button", { class: "btn danger", type: "button", text: "Remove", onclick: async () => { try { await S.db.collection("members").doc(m.id).delete(); logActivity("access", "removed " + (m.name || "a member") + " from"); } catch (e) { toast("Couldn't remove them."); } } }),
+        h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => render() })); } }));
+    panel.append(h("div", { class: "row" }, h("div", { style: "min-width:0" }, h("div", { class: "rt", text: (m.name || "Unnamed") + (m.id === S.uid ? " (you)" : "") }), h("div", { class: "rs", text: "Joined " + (m.at ? new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "") })), actions));
+  });
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "People who joined (" + members.length + ")" }),
+    h("p", { text: "Each device that joined shows up separately. Names are what people typed; they aren't verified." }))), panel);
+
+  const backup = h("button", { class: "btn", text: "Download a backup (JSON)", onclick: () => {
+    const data = { exportedAt: new Date().toISOString(), state: S.state, comments: S.comments, items: S.items, activity: S.activity, users: S.names, members: (S.members || []).map(m => ({ id: m.id, name: m.name, role: m.role, at: m.at })), plan: { META, STEPS, PROPS, DECISIONS, ISSUES } };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    const a = h("a", { href: url, download: "trust-tracker-backup-" + todayISO() + ".json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } });
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "Plan data" }),
+    h("p", { text: "The steps, properties, findings and schematic come from the plan data file. Loading a new file replaces them for everyone; check-offs, comments and added tasks are kept. Never commit that file to the public repository." }))),
+    h("div", { class: "panel", style: "padding:16px;display:flex;flex-direction:column;gap:12px" }, importInput(), h("div", null, backup)));
+}
+
+async function boot() {
+  gate(h("p", { class: "note", text: "Loading…" }));
+  const B = await backendReady();
+  if (!B) return gate(h("h2", { text: "Couldn't load" }), h("p", { text: "The app's connection didn't load. Check your connection and reload the page." }));
+  if (!B.configured) return gate(h("h2", { text: "Finish setup" }), h("p", { text: "This copy of the tracker isn't connected to a database yet. Paste your Firebase settings into firebase-config.js; SETUP.md walks through it." }));
+  S.B = B;
+  B.auth.onChange(u => {
+    if (!u) { teardown(); B.auth.signInQuietly().catch(() => gate(h("h2", { text: "Couldn't connect" }), h("p", { text: "Anonymous sign-in may not be turned on yet (SETUP.md, step 3). Reload to try again." }))); return; }
+    startSession(u);
+  });
+}
+boot();
+</script>
+</body>
+</html>
