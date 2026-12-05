@@ -1265,7 +1265,7 @@ function joinScreen(msg) {
   const name = h("input", { type: "text", id: "join-name", maxlength: "80", autocomplete: "name", placeholder: "Your full name", "aria-label": "Your name" });
   const code = h("input", { type: "text", id: "join-code", maxlength: "40", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", placeholder: "Invite code", "aria-label": "Invite code", value: pre });
   const status = h("p", { role: "status", text: msg || "" });
-  const go = h("button", { class: "btn primary", type: "submit", text: "Join the tracker" });
+  const go = h("button", { class: "btn primary", type: "submit", text: "Join" });
   const form = h("form", { style: "display:flex;flex-direction:column;gap:10px", onsubmit: async e => {
     e.preventDefault(); const n = name.value.trim(), c = code.value.trim().toUpperCase();
     if (!n) { status.textContent = "Enter your name so others know who made each change."; return; }
@@ -1276,7 +1276,7 @@ function joinScreen(msg) {
     if (!role) { status.textContent = "That code didn't work. Check it with the person who invited you; codes can be replaced."; return; }
     clearUrlCode(); startSession(S.user);
   } }, h("label", { for: "join-name", class: "note", text: "Your name" }), name, h("label", { for: "join-code", class: "note", text: "Invite code" }), code, go);
-  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Enter your name to join." : "Enter your name and invite code. No password needed." }),
+  gate(h("h2", { text: "Join the " + (window.TRUST_APP_NAME ? window.TRUST_APP_NAME + " app" : "tracker") }), h("p", { text: pre ? "Enter your name to join." : "Enter your name and invite code. No password needed." }),
     form, status, h("p", { class: "note", text: "This phone will remember you." }));
   if (pre) setTimeout(() => name.focus(), 0);
 }
@@ -1419,6 +1419,7 @@ function vAccess(root) {
 }
 
 async function boot() {
+  if (window.TRUST_APP_NAME) { document.getElementById("hdr-title").textContent = window.TRUST_APP_NAME; document.title = window.TRUST_APP_NAME; }
   gate(h("p", { class: "note", text: "Loading…" }));
   const B = await backendReady();
   if (!B) return gate(h("h2", { text: "Couldn't load" }), h("p", { text: "The app's connection didn't load. Check your connection and reload the page." }));
