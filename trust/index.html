@@ -504,7 +504,7 @@ function entTitle(id) {
   return it ? it.title : "an item";
 }
 function st(id) { return S.state[id] || {}; }
-function isDone(id) { return !!st(id).done; }
+function isDone(id) { const s = st(id); if (s.done !== undefined) return !!s.done; const e = ENT[id]; return !!(e && e.ref && e.ref.preDone); }
 function customFor(section) { return S.items.filter(i => i.section === section).sort((a, b) => (a.at || 0) - (b.at || 0)); }
 function stepTasks(s) { return s.tasks.map(t => t.id).concat(customFor(s.id).map(i => i.id)); }
 function stepProgress(s) { const ids = stepTasks(s); const d = ids.filter(isDone).length; return { d, n: ids.length }; }
@@ -672,7 +672,7 @@ function render() {
 }
 
 /* ================= Views ================= */
-function issueStatus(i) { return st(i.id).istatus || "open"; }
+function issueStatus(i) { return st(i.id).istatus || i.status || "open"; }
 function openIssues() { return ISSUES.filter(i => { const s = issueStatus(i); return s === "open" || s === "working"; }); }
 function vReview(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: META.reviewEyebrow || "Review" }), h("h2", { text: "What could go wrong" }),
@@ -1132,7 +1132,8 @@ function buildDrawerInfo(id) {
   if (ent.kind === "decision") { kind.textContent = "Decision"; info.append(h("p", { text: ent.ref.ctx })); }
   if (ent.kind === "manual") { kind.textContent = META.manualKind || "Family manual"; info.append(h("p", { text: ent.ref.text })); }
   if (ent.kind === "issue") { const i = ent.ref; kind.textContent = "Finding · " + SEV[i.sev][0];
-    info.append(h("p", { text: i.detail }), h("p", null, h("b", { text: "What to do: " }), i.action), h("p", { class: "note", text: "From: " + i.sources }),
+    info.append(i.note && !st(i.id).note ? h("p", { style: "border-left:3px solid var(--ok);padding-left:10px;color:var(--ink)" }, h("b", { text: "Decision: " }), i.note.replace(/^Decided [^:]*: /, "")) : null,
+      h("p", { text: i.detail }), h("p", null, h("b", { text: "What to do: " }), i.action), h("p", { class: "note", text: "From: " + i.sources }),
       i.link ? h("button", { class: "linkish", onclick: () => openDrawer(i.link), text: "Open " + entTitle(i.link) + " →" }) : null); }
   if (ent.kind === "schem") { const n = ent.ref; kind.textContent = "Schematic";
     info.append(h("p", { text: n.desc }), h("ul", { class: "codes" }, n.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1])))); }
