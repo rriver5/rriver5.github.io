@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Trust Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d5a56">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trust Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: sticky ledger header with tab strip; single content column (max 1120px); detail drawer slides in from the right for any item. */
 :root {
@@ -31,10 +39,13 @@
   --info-soft: #dde8f3;
   --code: #c00000;
   --shadow: 0 1px 2px rgba(21,35,43,.06), 0 8px 24px rgba(21,35,43,.08);
-  --f-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
-  --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --r: 8px;
+  --f-display: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: var(--f-body);
+  --f-code: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r: 12px;
+  --code-soft: #fbe7e5;
+  --elev: 0 1px 2px rgba(21,35,43,.05), 0 2px 8px rgba(21,35,43,.04);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -42,7 +53,7 @@
     --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
     --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
     --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-    --code: #ff7b72; color-scheme: dark;
+    --code: #ff7b72; --code-soft: #3a1f1e; --elev: 0 1px 2px rgba(0,0,0,.35); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
@@ -50,16 +61,16 @@
   --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
   --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
   --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-  --code: #ff7b72; color-scheme: dark;
+  --code: #ff7b72; --code-soft: #3a1f1e; --elev: 0 1px 2px rgba(0,0,0,.35); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: -.015em; text-wrap: balance; margin: 0; }
 .mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
-header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px); border-bottom: 1px solid var(--line); }
 .top-inner { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 8px; flex-wrap: wrap; }
 .brand h1 { font-size: 21px; letter-spacing: -.01em; }
@@ -69,6 +80,12 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; b
 .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
 .sync.live i { background: var(--ok); }
 .sync.ro i { background: var(--warn); }
+.sync.live:not(.ro) { padding: 6px; background: transparent; }
+.sync.live:not(.ro) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.toast { display: flex; align-items: center; gap: 14px; }
+.toast button { background: none; border: 0; color: var(--accent-soft); font: 700 14px var(--f-body); cursor: pointer; padding: 6px 2px; }
+.grab { display: none; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 2px; flex: none; }
+.drawer { animation: sheet-in .2s ease-out; }
 nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-bottom: -1px; }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs a { flex: none; padding: 9px 12px 10px; color: var(--sub); text-decoration: none; font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; }
@@ -83,7 +100,7 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .section-head p { margin: 4px 0 0; color: var(--sub); font-size: 14px; max-width: 70ch; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); font-weight: 600; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--elev); }
 .grid { display: grid; gap: 14px; }
 .g-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .g-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
@@ -96,7 +113,8 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 
-.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 13px; font-size: 14px; font-weight: 500; cursor: pointer; transition: transform .08s, background .15s; }
+.btn:active, .tap-row:active, .step-head:active, .prop-top:active { transform: scale(.98); }
 .btn:hover { border-color: var(--faint); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--sub); }
@@ -135,16 +153,17 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .gate b { font-weight: 600; }
 
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.task { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.task { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px dashed var(--line); }
 .task:last-child { border-bottom: 0; }
 .task .t-title { cursor: pointer; min-width: 0; }
 .task .t-title:hover { color: var(--accent); }
 .task .t-who { font-size: 12px; color: var(--faint); }
 .task.done .t-main { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line); }
 .task .t-side { display: flex; gap: 6px; align-items: center; }
-.cb { appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1.5px solid var(--faint); border-radius: 4px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+.cbwrap { display: grid; place-items: center; margin: -10px; padding: 10px; cursor: pointer; }
+.cb { appearance: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--faint); border-radius: 7px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
 .cb:checked { background: var(--accent); border-color: var(--accent); }
-.cb:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--surface); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.cb:checked::after { content: ""; width: 11px; height: 6px; border: 2px solid var(--surface); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 .cb:disabled { cursor: default; opacity: .6; }
 .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .add-row input[type="text"] { flex: 1 1 200px; min-width: 0; }
@@ -185,7 +204,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .kv dt { color: var(--faint); }
 .kv dd { margin: 0; min-width: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px 4px 6px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--surface); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; min-height: 40px; padding: 6px 14px 6px 10px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--surface); }
 .check.on { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .check .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .7; }
 .check.on .dot { background: currentColor; opacity: 1; }
@@ -245,7 +264,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .sch-scroll { overflow-x: auto; }
 .sch-sel { display: flex; gap: 8px 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 12px; border-radius: 6px; background: var(--accent-soft); font-size: 14px; }
 .sch-sel b { font-weight: 600; }
-.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-mono); font-size: 12.5px; }
+.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-code); font-size: 12.5px; }
 .sch-canvas svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--f-body); }
 .sch-canvas .fr { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .sch-canvas .fr-l { fill: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
@@ -274,12 +293,50 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 @media (max-width: 760px) { .sch-side { grid-template-columns: 1fr; } }
 .sch-side h3 { font-size: 17px; }
 .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.codes li { font-size: 13.5px; line-height: 1.4; }
-.codes b { color: var(--code); font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; display: block; }
+.codes li { font-size: 13.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.codes b, .code-pill { color: var(--code); background: var(--code-soft); font-family: var(--f-code); font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow-wrap: anywhere; }
+.code-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .code-red { color: var(--code); font-weight: 600; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
+.more { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.chev { display: inline-block; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(-45deg); transition: transform .15s; flex: none; margin: 6px 4px 0 2px; }
+.open > .step-head .chev, .open > .prop-top .chev { transform: rotate(45deg); }
+.step-head, .prop-top { cursor: pointer; }
+.tap-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 54px; padding: 11px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.tap-row:last-child { border-bottom: 0; }
+.tap-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.tap-row .q { font-weight: 500; min-width: 0; }
+.grp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; padding: 4px 0; }
+.grp-head h3 { font-size: 16px; }
+.grp-head .chev { margin: 0 6px 4px; }
+.grp.open .grp-head .chev { transform: rotate(45deg); }
+.tap-row .ans { font-size: 13.5px; color: var(--sub); border-left: 3px solid var(--accent); padding-left: 8px; margin-top: 4px; }
+details.rule { border-bottom: 1px solid var(--line); }
+details.rule:last-child { border-bottom: 0; }
+details.rule summary { padding: 11px 16px; cursor: pointer; font-weight: 500; list-style-position: outside; margin-left: 18px; padding-left: 4px; }
+details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: var(--sub); }
+.bnav { display: none; }
+.sch-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.zoom { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.zoom button { border: 0; background: none; padding: 6px 12px; font-size: 17px; font-weight: 600; cursor: pointer; color: var(--ink); min-width: 44px; min-height: 44px; }
+.zoom button + button { border-left: 1px solid var(--line); }
+.zoom .zl { font-size: 12px; font-family: var(--f-mono); color: var(--sub); padding: 6px 8px; min-width: 54px; text-align: center; }
+.sch-scroll { cursor: grab; }
+.sch-scroll.dragging { cursor: grabbing; user-select: none; }
+.sch-canvas .nd.sel rect { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)); }
+@keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } }
+@keyframes sheet-in { from { transform: translateX(28px); opacity: 0; } }
+.sch-sheet { animation: sheet-up .2s ease-out; }
+.msheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow); animation: sheet-up .2s ease-out;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 2px; }
+.msheet.info { margin: 0 auto; max-width: 560px; gap: 10px; max-height: 80vh; overflow-y: auto; }
+.msheet.info p { margin: 0; color: var(--sub); font-size: 15px; }
+.msheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 8px; }
+.msheet a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 500; }
+.msheet a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+.msheet svg, .bnav svg { width: 22px; height: 22px; flex: none; }
 /* Phone layout: tighter spacing, compact header, schematic callout as a bottom sheet */
 .sch-sheet { display: none; }
 @media (max-width: 640px) {
@@ -299,23 +356,34 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .step-head { padding: 10px 12px; gap: 10px; }
   .step-body { padding: 10px 12px 12px; }
-  .row, .dec, .act { padding-left: 12px; padding-right: 12px; }
+  .row, .dec, .act, .tap-row { padding-left: 12px; padding-right: 12px; }
   .prop, .totals { padding: 12px; }
   .banner { padding: 8px 12px; font-size: 13.5px; }
   .sch-canvas { padding: 8px; gap: 8px; }
   .sch-canvas svg { min-width: 760px; }
   .sch-canvas .legend { font-size: 11.5px; gap: 6px 10px; }
   .sch-sel { display: none; }
-  .sch-side { padding: 12px; }
-  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; max-height: 46vh; overflow-y: auto;
-    background: var(--surface); border-top: 2px solid var(--accent); box-shadow: 0 -6px 24px rgba(10,18,22,.22);
-    padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  .sch-side { display: none; }
+  nav.tabs { display: none; }
+  .brand-row { padding-block: 8px; }
+  .grab { display: block; }
+  .drawer { top: auto; left: 0; width: 100%; height: min(92%, calc(100% - 24px)); border-left: 0; border-radius: 16px 16px 0 0; animation-name: sheet-up; padding-top: 0; }
+  .d-head { padding-top: 8px; }
+  main { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
+    border-top: 1px solid var(--line); padding: 4px max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }
+  .bnav a, .bnav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 7px; font: 600 10.5px var(--f-body); color: var(--faint); text-decoration: none; background: none; border: 0; cursor: pointer; position: relative; }
+  .bnav [aria-current="page"] { color: var(--accent); }
+  .bnav .badge { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--bad); color: #fff; font-size: 10px; border-radius: 99px; padding: 0 5px; line-height: 15px; }
+  .sch-sheet { display: flex; flex-direction: column; gap: 8px; position: fixed; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 15; max-height: 50vh; overflow-y: auto; border-radius: 16px 16px 0 0;
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 28px rgba(10,18,22,.2);
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); }
   .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .sch-sheet h3 { font-size: 15.5px; font-family: var(--f-body); }
   .sch-sheet p { margin: 0; font-size: 13.5px; color: var(--sub); }
   .sch-sheet .codes { gap: 5px; }
   .sch-sheet .codes li { font-size: 13px; }
-  .sch-sheet .codes b { display: inline; margin-right: 6px; }
   .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .sch-sheet .btn { padding: 6px 10px; font-size: 13.5px; }
 }
@@ -329,7 +397,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
   .sch-canvas { padding: 8px; gap: 8px; }
   .sch-sel { display: none; }
   .sch-scroll.has-sheet svg { margin-right: min(46vw, 380px); }
-  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto;
+  .sch-sheet { display: flex; flex-direction: column; gap: 8px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto; animation-name: sheet-in;
     background: var(--surface); border-left: 2px solid var(--accent); box-shadow: -6px 0 24px rgba(10,18,22,.22);
     padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 14px; }
   .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -340,7 +408,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
   .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .sch-sheet .btn { padding: 6px 10px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* Standalone page base (the artifact viewer used to supply these) */
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; }
@@ -378,6 +446,7 @@ img { max-width: 100%; }
 <div id="gate"></div>
 <main id="view" hidden></main>
 <div id="drawer-root"></div>
+<nav class="bnav" id="bnav" aria-label="Main"></nav>
 
 <script src="firebase-config.js"></script>
 <script type="module" src="backend.js"></script>
@@ -435,7 +504,7 @@ function entTitle(id) {
   return it ? it.title : "an item";
 }
 function st(id) { return S.state[id] || {}; }
-function isDone(id) { return !!st(id).done; }
+function isDone(id) { const s = st(id); if (s.done !== undefined) return !!s.done; const e = ENT[id]; return !!(e && e.ref && e.ref.preDone); }
 function customFor(section) { return S.items.filter(i => i.section === section).sort((a, b) => (a.at || 0) - (b.at || 0)); }
 function stepTasks(s) { return s.tasks.map(t => t.id).concat(customFor(s.id).map(i => i.id)); }
 function stepProgress(s) { const ids = stepTasks(s); const d = ids.filter(isDone).length; return { d, n: ids.length }; }
@@ -471,10 +540,33 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
   return el;
 }
-function toast(msg) {
+function moreText(short, long) {
+  const p = h("p", { text: short }); if (!long) return p;
+  const extra = h("p", { text: long, hidden: true });
+  const btn = h("button", { class: "linkish", type: "button", "aria-expanded": "false", style: "font-size:13.5px", text: "More" });
+  btn.addEventListener("click", () => { const o = extra.hidden; extra.hidden = !o; btn.textContent = o ? "Less" : "More"; btn.setAttribute("aria-expanded", String(o)); });
+  return h("div", { class: "more" }, p, extra, btn);
+}
+function openSheet(title, ...kids) {
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const close = () => root.replaceChildren();
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "msheet info", role: "dialog", "aria-label": title }, h("div", { class: "grab" }),
+    h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, h("h3", { style: "font-size:17px", text: title }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", onclick: close, text: "✕" })), ...kids));
+}
+function group(key, id, defOpen, title, sub, panel) {
+  const set = S[key] || (S[key] = new Set(defOpen ? [id] : [])); const isOpen = set.has(id);
+  return h("div", { class: "phase grp" + (isOpen ? " open" : "") },
+    tapKey(h("div", { class: "grp-head", "aria-expanded": String(isOpen) }, h("div", { style: "display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-width:0" }, h("h3", { text: title }), sub ? h("span", { class: "range", text: sub }) : null), h("span", { class: "chev" })), () => toggleSet(key, id)),
+    isOpen ? panel : null);
+}
+function toggleSet(key, id) { const set = S[key] || (S[key] = new Set()); set.has(id) ? set.delete(id) : set.add(id); render(); }
+function tapKey(el, fn) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.addEventListener("click", fn); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(e); } }); return el; }
+function toast(msg, action) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
-  const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t);
-  clearTimeout(S.toastT); S.toastT = setTimeout(() => t.remove(), 2600);
+  const t = h("div", { class: "toast", role: "status" }, h("span", { text: msg }),
+    action ? h("button", { type: "button", text: action.label, onclick: () => { t.remove(); action.fn(); } }) : null);
+  document.body.append(t);
+  clearTimeout(S.toastT); S.toastT = setTimeout(() => t.remove(), action ? 4500 : 2600);
 }
 function statusChip(status, overdue) {
   if (overdue && status !== "done") return h("span", { class: "chip overdue", text: "Overdue" });
@@ -502,9 +594,11 @@ function logActivity(target, text) {
   if (!S.db || S.readOnly) return;
   S.db.collection("activity").add({ at: Date.now(), by: S.uid, target, text }).catch(() => {});
 }
-function toggleDone(id) {
+function toggleDone(id, quiet) {
+  if (S.readOnly || !S.db) { guard(); return; }
   const done = !isDone(id);
   setState(id, { done }, (done ? "checked off" : "reopened"));
+  if (!quiet) toast(done ? "Checked off" : "Reopened", { label: "Undo", fn: () => toggleDone(id, true) });
 }
 function addComment(target, text) {
   if (!guard()) return Promise.resolve(false);
@@ -526,9 +620,31 @@ const VIEWS_ADMIN = [["access", "Access & data"]];
 const VIEWS_BASE = [["overview", "Overview"], ["schematic", "Schematic"], ["review", "Review"], ["steps", "12 Steps"], ["timeline", "Timeline"], ["properties", "Properties"], ["decisions", "Decisions"], ["manual", "Family manual"], ["team", "Team"], ["activity", "Activity"]];
 let VIEWS = VIEWS_BASE;
 function curView() { const v = location.hash.slice(1); return VIEWS.some(x => x[0] === v) ? v : "overview"; }
+const ICONS = {
+  overview: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10", schematic: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+  steps: "M9 6h12M9 12h12M9 18h12M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5", review: "M12 3l10 18H2zM12 10v5M12 18v.5",
+  more: "M5 12h.01M12 12h.01M19 12h.01", timeline: "M12 3v18M7 7h5M12 12h5M7 17h5", properties: "M3 21V10l9-6 9 6v11M9 21v-6h6v6", decisions: "M9 18l-5-5 1.5-1.5L9 15l9.5-9.5L20 7z",
+  manual: "M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h11", team: "M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M2 20c0-3 3-5 6-5s6 2 6 5M16 15c3 0 6 2 6 5", activity: "M3 12h4l3-8 4 16 3-8h4", access: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" };
+function icon(name) { return sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: ICONS[name] || ICONS.more })); }
+function openMore() {
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const close = () => root.replaceChildren(); const cur = curView();
+  const list = VIEWS.filter(v => !["overview", "schematic", "steps", "review"].includes(v[0]));
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "msheet", role: "dialog", "aria-label": "More sections" }, h("div", { class: "grab" }),
+    list.map(([id, label]) => h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null, onclick: close }, icon(id), label))));
+}
+function renderBnav() {
+  const nav = document.getElementById("bnav"); if (!nav) return; nav.replaceChildren();
+  const cur = curView(); const main = ["overview", "schematic", "steps", "review"];
+  const labels = { overview: "Home", schematic: "Schematic", steps: "Steps", review: "Review" };
+  main.forEach(id => { const a = h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null }, icon(id), labels[id]);
+    if (id === "review") { const n = openIssues().filter(i => i.sev === "critical").length; if (n) a.append(h("span", { class: "badge", text: n })); }
+    nav.append(a); });
+  nav.append(h("button", { type: "button", "aria-current": main.includes(cur) ? null : "page", onclick: openMore }, icon("more"), "More"));
+}
 function renderChrome() {
   if (!S.ready) return;
-  const tabs = document.getElementById("tabs"); tabs.replaceChildren();
+  const tabs = document.getElementById("tabs"); tabs.replaceChildren(); renderBnav();
   const cur = curView();
   const openDec = DECISIONS.filter(d => !st(d.id).decision || st(d.id).decision === "open").length;
   VIEWS.forEach(([id, label]) => {
@@ -546,36 +662,32 @@ function renderChrome() {
   const me = document.getElementById("me"); me.replaceChildren();
   if (S.uid) me.append(h("span", { text: (S.names[S.uid] && S.names[S.uid].name) || S.email || "" }), h("button", { class: "btn ghost", style: "padding:3px 8px;font-size:13px", onclick: () => openProfile(), text: "Profile" }));
 }
-window.addEventListener("hashchange", () => { renderChrome(); render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { closeDrawer(); renderChrome(); render(); window.scrollTo(0, 0); });
 
 function render() {
   if (!S.ready) return;
-  const v = curView(); const root = document.getElementById("view"); root.replaceChildren();
+  const v = curView(); const root = document.getElementById("view"); root.replaceChildren(); root.style.paddingBottom = "";
   if (S.live && S.readOnly) root.append(h("div", { class: "banner", text: "You have view-only access. Ask an admin to move you to the editors list to check items off and comment." }));
   ({ access: vAccess, schematic: vSchematic, review: vReview, overview: vOverview, steps: vSteps, timeline: vTimeline, properties: vProps, decisions: vDecisions, manual: vManual, team: vTeam, activity: vActivity })[v](root);
 }
 
 /* ================= Views ================= */
-function issueStatus(i) { return st(i.id).istatus || "open"; }
+function issueStatus(i) { return st(i.id).istatus || i.status || "open"; }
 function openIssues() { return ISSUES.filter(i => { const s = issueStatus(i); return s === "open" || s === "working"; }); }
 function vReview(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: META.reviewEyebrow || "Review" }), h("h2", { text: "What could go wrong" }),
-    h("p", { text: META.reviewIntro || "" }))));
-  const counts = h("div", { class: "grid g-4" });
-  ["critical", "high", "medium"].forEach(k => { const all = ISSUES.filter(i => i.sev === k); const open = all.filter(i => openIssues().includes(i)).length;
-    counts.append(h("div", { class: "panel stat" }, h("div", { class: "v", text: open + " / " + all.length }), h("div", { class: "l", text: SEV[k][0] + " findings still open" }))); });
-  root.append(counts);
+    moreText(META.reviewIntro || "", META.reviewMore))));
   ["critical", "high", "medium"].forEach(k => {
+    const all = ISSUES.filter(i => i.sev === k); const open = all.filter(i => openIssues().includes(i)).length;
     const panel = h("div", { class: "panel" });
-    ISSUES.filter(i => i.sev === k).forEach(i => {
+    all.forEach(i => {
       const s = issueStatus(i); const lab = ISSUE_STATUSES.find(x => x[0] === s)[1]; const closed = s === "resolved" || s === "na";
-      panel.append(h("div", { class: "dec", onclick: () => openDrawer(i.id), style: closed ? "opacity:.6" : null },
-        h("div", { style: "min-width:0" }, h("div", { class: "q", text: i.title }), h("div", { class: "ctx", text: i.sources })),
-        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed ? lab : s === "working" ? lab : SEV[k][0] })),
-        h("div", { class: "a", text: i.detail }),
-        h("div", { class: "a has", text: (st(i.id).note ? "Resolution: " + st(i.id).note : "Action: " + i.action) })));
+      panel.append(tapKey(h("div", { class: "tap-row", style: closed ? "opacity:.6" : null },
+        h("div", { class: "q", text: i.title }),
+        h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed || s === "working" ? lab : "Open" }))), () => openDrawer(i.id)));
     });
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: SEV[k][0] }), h("span", { class: "range", text: k === "critical" ? "Resolve before the Dec 4 and Dec 11 targets" : k === "high" ? "Resolve before the gift" : "Resolve before filing" })), panel));
+    if (!S.revGroups) S.revGroups = new Set(["critical"]);
+    root.append(group("revGroups", k, false, SEV[k][0] + " · " + open + " open", k === "critical" ? "Fix before Dec 11" : k === "high" ? "Fix before the gift" : "Fix before filing", panel));
   });
 }
 
@@ -609,8 +721,8 @@ const DOT = { done: "var(--ok)", progress: "var(--info)", blocked: "var(--bad)",
 function vSchematic(root) {
   if (!S.sch) S.sch = { view: "all", codes: true, sel: "n-trust" };
   const view = SCH_VIEWS.find(v => v[0] === S.sch.view);
-  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "The structure, with the tax code behind each piece" }),
-    h("p", { class: "sch-lede" }, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "How it all fits together" }),
+    h("p", { class: "sch-lede" }, "Tap any box to see what it does and its ", h("span", { class: "code-red", text: "tax codes" }), "."))));
   const seg = h("div", { class: "seg scroll", role: "group", "aria-label": "Highlight" }, SCH_VIEWS.map(v => h("button", { "aria-pressed": S.sch.view === v[0] ? "true" : "false", text: v[1], onclick: () => { S.sch.view = v[0]; render(); } })));
   const tog = h("label", { style: "display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer" },
     h("input", { type: "checkbox", id: "sch-codes", checked: S.sch.codes, onchange: e => { S.sch.codes = e.target.checked; render(); } }), "Show tax codes");
@@ -618,20 +730,24 @@ function vSchematic(root) {
   if (view[3]) root.append(h("div", { class: "panel", style: "padding:12px 16px;font-size:14px" }, view[3]));
 
   const hi = view[2]; const dimmed = id => hi && !hi.includes(id);
+  // on a phone, tapping a box while zoomed out zooms in around it
+  const zoomToward = cx => { if (innerWidth > 640 || (S.sch.z || 1) >= 0.75) return; S.sch.z = 1; S.sch.ratio = (cx + 6) / 1182; };
   const svg = sv("svg", { viewBox: "-6 -6 1182 618", role: "img", "aria-label": (META.title || "Trust") + " structure diagram", class: S.sch.codes ? "" : "hidecodes" });
   SCH_FRAMES.forEach(f => { svg.append(sv("rect", { class: "fr", x: f[1], y: f[2], width: f[3], height: f[4], rx: 6, "stroke-dasharray": f[0] === "future" ? "6 4" : null }),
     sv("text", { class: "fr-l", x: f[0] === "vsg" ? f[1] + f[3] - 10 : f[1] + 10, y: f[2] + 16, "text-anchor": f[0] === "vsg" ? "end" : "start" }, f[5])); });
   svg.append(sv("defs", null, sv("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "currentColor" }))));
   // internal edges (not clickable)
   const plain = [[[150, 278], [110, 342], true], [[230, 278], [300, 342], false], [[578, 264], [578, 306], false]];
+  [[64, 312, "inside"], [276, 312, "owns · §2042"], [586, 290, "remainder · §664(d)"]].forEach(([x, y, t]) => { const [a, b] = t.split(" · ");
+    svg.append(sv("text", { class: "el", x, y, style: dimmed(x < 400 ? "n-snt" : "n-fdn") ? "opacity:.18" : null }, a, b ? sv("tspan", { class: "cd", dx: 4 }, b) : null)); });
   plain.forEach(p => svg.append(sv("line", { class: "ed" + (p[2] ? " dash" : ""), x1: p[0][0], y1: p[0][1], x2: p[1][0], y2: p[1][1], "marker-end": "url(#arr)", style: "color:var(--ink)" + (dimmed(p[0][0] < 400 ? "n-snt" : "n-fdn") ? ";opacity:.18" : "") })));
-  svg.append(sv("line", { class: "ed", x1: 965, y1: 258, x2: 965, y2: 412, style: hi && !hi.includes("n-vsg") ? "opacity:.18" : null }));
+  svg.append(sv("line", { class: "ed", x1: 965, y1: 258, x2: 965, y2: 448, style: hi && !hi.includes("n-vsg") ? "opacity:.18" : null }));
   SCH_EDGES.forEach(e => {
     const g = sv("g", { class: "eg" + (dimmed(e.id) ? " dim" : ""), tabindex: 0, role: "button", "aria-label": e.label });
     g.append(sv("polyline", { class: "ed" + (e.teal ? " teal" : "") + (e.dash ? " dash" : ""), points: e.pts.map(p => p.join(",")).join(" "), "marker-end": "url(#arr)", style: "color:" + (e.teal ? "var(--accent)" : "var(--ink)") }));
     g.append(sv("polyline", { points: e.pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "transparent", "stroke-width": 14 }));
     g.append(sv("text", { class: "el", x: e.lx, y: e.ly + 10 }, e.label), sv("text", { class: "cd", x: e.lx, y: e.ly + 24 }, e.code));
-    g.addEventListener("click", () => { S.sch.sel = e.id; S.sch.sheet = true; render(); });
+    g.addEventListener("click", () => { S.sch.sel = e.id; S.sch.sheet = true; zoomToward(e.lx + 60); render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = e.id; render(); } });
     svg.append(g);
   });
@@ -648,17 +764,36 @@ function vSchematic(root) {
     const ss = schSchemStatus(n);
     if (ss.step) g.append(sv("circle", { class: "sdot", cx: n.x + n.w - 8, cy: n.y + 8, r: 6, fill: DOT[ss.step] }));
     if (ss.issues) { const cx = n.x + 10, cy = n.y + 8; g.append(sv("circle", { class: "iss", cx, cy, r: 8 }), sv("text", { class: "iss-t", x: cx, y: cy + 3.5, "text-anchor": "middle" }, String(ss.issues))); }
-    g.addEventListener("click", () => { S.sch.sel = n.id; S.sch.sheet = true; render(); });
+    g.addEventListener("click", () => { S.sch.sel = n.id; S.sch.sheet = true; zoomToward(n.x + n.w / 2); render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = n.id; render(); } });
     svg.append(g);
   });
   const sel0 = schItem(S.sch.sel) || SCH_NODES[1];
+  const phone = innerWidth <= 640 || innerHeight <= 520, base = phone ? 760 : 0;
+  const autoFit = S.sch.z == null && base && innerWidth <= 640;
+  if (S.sch.z == null) S.sch.z = 1;
+  const z = S.sch.z;
+  if (base) svg.style.minWidth = Math.round(base * z) + "px"; svg.style.width = Math.round(100 * z) + "%";
   const scroller = h("div", { class: "sch-scroll" }, svg);
   scroller.addEventListener("scroll", () => { S.sch.sx = scroller.scrollLeft; });
-  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), sel0.code ? h("span", { class: "cd", text: sel0.code }) : null,
+  // drag to pan with a mouse (touch already scrolls)
+  let drag = null;
+  scroller.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button !== 0) return; drag = { x: e.clientX, sl: scroller.scrollLeft, moved: false }; });
+  scroller.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) { drag.moved = true; scroller.classList.add("dragging"); } if (drag.moved) scroller.scrollLeft = drag.sl - dx; });
+  const endDrag = () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; scroller.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => scroller.removeEventListener("click", stop, { capture: true }), 0); } drag = null; scroller.classList.remove("dragging"); };
+  scroller.addEventListener("pointerup", endDrag); scroller.addEventListener("pointerleave", endDrag);
+  const zoomTo = nz => { const sc = document.querySelector(".sch-scroll"); if (sc) S.sch.ratio = (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth; S.sch.z = Math.max(0.3, Math.min(2.5, nz)); render(); };
+  const fitZ = () => { const w = (document.querySelector(".sch-scroll") || {}).clientWidth || innerWidth; return base ? Math.floor(w) / base : 1; };
+  const zoomBar = h("div", { class: "sch-tools" }, h("span", { class: "note", text: phone ? "Drag sideways to move. Tap a box for its codes." : "Click a box or arrow for its codes. Drag to move when zoomed." }),
+    h("div", { class: "zoom", role: "group", "aria-label": "Zoom" },
+      h("button", { type: "button", "aria-label": "Zoom out", text: "−", onclick: () => zoomTo(z / 1.25) }),
+      h("span", { class: "zl", text: Math.round(z * 100) + "%" }),
+      h("button", { type: "button", "aria-label": "Zoom in", text: "+", onclick: () => zoomTo(z * 1.25) }),
+      h("button", { type: "button", style: "font-size:12.5px", text: "Fit", onclick: () => zoomTo(fitZ()) })));
+  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), h("span", { class: "code-pills" }, sel0.codes.map(c => h("span", { class: "code-pill", text: c[0] }))),
     h("span", { style: "flex:1 1 260px;min-width:0;color:var(--sub)", text: sel0.desc }),
     h("button", { class: "linkish", type: "button", text: "Full details ↓", onclick: () => { const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } }));
-  const canvas = h("div", { class: "panel sch-canvas" }, scroller, selBar,
+  const canvas = h("div", { class: "panel sch-canvas" }, zoomBar, scroller, selBar,
     h("div", { class: "legend" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
       h("span", null, h("i", { style: "background:var(--bad)" }), "Open findings"), h("span", { class: "code-red", text: "Red = IRC and regulation references, for counsel to confirm" })));
   // side panel
@@ -676,26 +811,30 @@ function vSchematic(root) {
     right.append(ul); }
   right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
   root.append(h("div", { class: "sch-wrap" }, canvas, side));
-  if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
+  if (autoFit) { const fz = Math.min(1, scroller.clientWidth / base); S.sch.z = fz; svg.style.minWidth = Math.floor(base * fz) + "px"; svg.style.width = Math.round(100 * fz) + "%"; const zl = canvas.querySelector(".zl"); if (zl) zl.textContent = Math.round(fz * 100) + "%"; }
+  if (S.sch.ratio != null) { scroller.scrollLeft = S.sch.ratio * scroller.scrollWidth - scroller.clientWidth / 2; S.sch.sx = scroller.scrollLeft; S.sch.ratio = null; }
+  else if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
   if (S.sch.sheet) {
     const closeSheet = () => { S.sch.sheet = false; render(); };
     const sheet = h("div", { class: "sch-sheet", role: "region", "aria-label": "Selected piece", "aria-live": "polite" },
       h("div", { class: "sh-top" }, h("h3", { text: it.title || it.label }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", style: "padding:2px 8px", onclick: closeSheet, text: "✕" })),
       h("p", { text: it.desc }),
+      h("div", { class: "eyebrow", text: "Tax code" }),
       h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))),
       h("div", { class: "sh-actions" },
-        h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
+        links.length ? h("button", { class: "btn", type: "button", text: "Related items (" + links.length + ")", onclick: () => openSheet(it.title || it.label, h("div", { class: "panel" }, links.map(l => { const [cls, lab] = linkStatus(l); return tapKey(h("div", { class: "tap-row" }, h("div", { class: "q", text: entTitle(l) }), lab ? h("span", { class: "chip " + cls, text: lab }) : null), () => openDrawer(l)); }))) }) : null,
         h("button", { class: "btn primary", type: "button", text: "Comment", onclick: () => openDrawer(it.id) })));
     root.append(sheet); scroller.classList.add("has-sheet");
+    root.style.paddingBottom = (innerWidth <= 640 ? "60vh" : "");
     // keep the clicked shape visible above the sheet
     requestAnimationFrame(() => { if (getComputedStyle(sheet).display === "none") return;
       const el = svg.querySelector(".nd.sel"); if (!el) return;
-      let r = el.getBoundingClientRect(); const sr = sheet.getBoundingClientRect();
+      let r = el.getBoundingClientRect(); const sr = { top: sheet.offsetTop, left: sheet.offsetLeft, height: sheet.offsetHeight };   // resting position, ignoring the slide-in animation
       if (sr.height >= innerHeight * 0.9) {   // side panel (landscape)
         const limitX = sr.left - 12;
         if (r.right > limitX) { scroller.scrollLeft += r.right - limitX; S.sch.sx = scroller.scrollLeft; }
         if (r.top < 8) window.scrollBy(0, r.top - 8); else if (r.bottom > innerHeight - 8) window.scrollBy(0, r.bottom - innerHeight + 8);
-      } else { const limit = innerHeight - sr.height - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
+      } else { const limit = sr.top - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
   }
 }
 
@@ -708,51 +847,51 @@ function vOverview(root) {
   root.append(h("div", { class: "section-head" },
     h("div", null, h("div", { class: "eyebrow", text: meet > 0 ? ml + " in " + meet + (meet === 1 ? " day" : " days") : meet === 0 ? ml + " today" : "Implementation under way" }),
       h("h2", { text: META.headline || "" }),
-      h("p", { text: META.purpose || "" }))));
+      moreText(META.purpose || "", META.purposeMore))));
 
   const stats = h("div", { class: "grid g-4" });
-  const stat = (v, l, pct) => h("div", { class: "panel stat" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
-  stats.append(stat(done + " / " + all.length, "Plan tasks checked off", all.length ? Math.round(done / all.length * 100) : 0),
-    stat(stepsDone + " / 12", "Steps complete", Math.round(stepsDone / 12 * 100)),
-    stat(decs + " / " + DECISIONS.length, "Decisions recorded", Math.round(decs / DECISIONS.length * 100)),
-    stat(pDone + " / " + propChecks.length, "Property checks done", Math.round(pDone / propChecks.length * 100)));
+  const stat = (v, l, pct, href) => h("a", { class: "panel stat", href, style: "text-decoration:none;color:inherit" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
+  stats.append(stat(done + " / " + all.length, "Tasks done", all.length ? Math.round(done / all.length * 100) : 0, "#steps"),
+    stat(stepsDone + " / 12", "Steps done", Math.round(stepsDone / 12 * 100), "#steps"),
+    stat(decs + " / " + DECISIONS.length, "Decisions made", Math.round(decs / DECISIONS.length * 100), "#decisions"),
+    stat(pDone + " / " + propChecks.length, "Property checks", Math.round(pDone / propChecks.length * 100), "#properties"));
   const crit = openIssues().filter(i => i.sev === "critical");
   if (crit.length) root.append(h("a", { href: "#review", class: "banner", style: "text-decoration:none;display:block;background:var(--bad-soft);border-color:transparent" },
-    h("b", { text: crit.length + " critical " + (crit.length === 1 ? "finding" : "findings") + " open: " }), crit.map(i => i.title).join(" · "), " →"));
+    h("b", { text: crit.length + " critical " + (crit.length === 1 ? "problem" : "problems") + " to fix" }), "  →"));
   root.append(stats);
 
   const cols = h("div", { class: "grid g-2" });
   // Next up
   const upcoming = STEPS.filter(s => stepStatus(s) !== "done").map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
     .concat(S.items.filter(i => i.due && !isDone(i.id)).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: i.owner || "", status: "" })))
-    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
-  const next = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Next deadlines" }), h("a", { class: "linkish", href: "#timeline", text: "Timeline →" })));
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const next = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Coming up" }), h("a", { class: "linkish", href: "#timeline", text: "All dates →" })));
   if (!upcoming.length) next.append(h("div", { class: "empty", text: "Everything is checked off." }));
   upcoming.forEach(u => {
     const overdue = u.date < todayISO();
     next.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(u.id) },
-      h("div", { style: "min-width:0" }, h("div", { class: "rt", text: u.title }), h("div", { class: "rs", text: u.sub })),
+      h("div", { style: "min-width:0" }, h("div", { class: "rt", text: u.title })),
       h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("span", { class: "mono", style: "font-size:13px;white-space:nowrap", text: u.label }), statusChip(u.status || "notstarted", overdue))));
   });
   // Phases
-  const ph = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Progress by phase" }), h("a", { class: "linkish", href: "#steps", text: "All steps →" })));
+  const ph = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Progress" }), h("a", { class: "linkish", href: "#steps", text: "All steps →" })));
   PHASES.forEach(p => {
     const ss = STEPS.filter(s => s.phase === p.id); const ids = ss.flatMap(stepTasks); const d = ids.filter(isDone).length;
     const pct = ids.length ? Math.round(d / ids.length * 100) : 0;
-    ph.append(h("div", { style: "padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px" },
+    ph.append(h("a", { href: "#steps", style: "padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none" },
       h("div", { style: "display:flex;justify-content:space-between;gap:8px" }, h("b", { style: "font-weight:600", text: p.name }), h("span", { class: "mono", style: "font-size:13px;color:var(--sub)", text: d + "/" + ids.length + " · " + pct + "%" })),
-      h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })),
-      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ss.map(s => h("button", { class: "chip " + stepStatus(s), style: "border:0;cursor:pointer", title: s.title, onclick: () => openDrawer(s.id), text: s.n + " " + (STATUS_LABEL[stepStatus(s)] || "") })))));
+      h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" }))));
   });
   cols.append(next, ph);
   root.append(cols);
 
   const nums = h("div", { class: "grid g-4" });
-  KEY_NUMBERS.forEach(k => nums.append(h("div", { class: "panel stat" }, h("div", { class: "v", style: "font-size:20px", text: k[0] }), h("div", { class: "l", style: "color:var(--ink);font-weight:500", text: k[1] }), h("div", { class: "note", text: k[2] }))));
-  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "The numbers" }), h("p", { text: META.numbersNote || "" }))), nums);
+  KEY_NUMBERS.forEach(k => nums.append(tapKey(h("div", { class: "panel stat", style: "cursor:pointer" }, h("div", { class: "v", style: "font-size:20px", text: k[0] }), h("div", { class: "l", style: "color:var(--ink);font-weight:500", text: k[1] })),
+    () => openSheet(k[1], h("p", { style: "font-size:28px;font-weight:700;color:var(--ink)", text: k[0] }), h("p", { text: k[2] }), h("p", { text: META.numbersNote || "" })))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "The numbers" }), h("p", { text: "Tap one for details." }))), nums);
 
   const recent = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Recent activity" }), h("a", { class: "linkish", href: "#activity", text: "All activity →" })));
-  actRows(recent, S.activity.slice(0, 6));
+  actRows(recent, S.activity.slice(0, 4));
   root.append(recent);
 }
 
@@ -765,7 +904,7 @@ function actRows(panel, list) {
 function matches(text) { return !S.q || text.toLowerCase().includes(S.q.toLowerCase()); }
 function vSteps(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "The 12 steps" }),
-    h("p", { text: "Tap a step or task to open it: set the owner, date, cost and status, and comment. Tick the box to check a task off. Each step's gate must be met before the next step." }))));
+    h("p", { text: "Tap a step to see its tasks." }))));
   const search = h("input", { type: "text", id: "step-search", placeholder: "Search tasks", value: S.q, "aria-label": "Search tasks",
     oninput: e => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById("step-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter" }, [["all", "All"], ["open", "Open"], ["done", "Done"]].map(([k, l]) =>
@@ -776,13 +915,16 @@ function vSteps(root) {
     const box = h("section", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: p.name }), h("span", { class: "range", text: p.range })));
     STEPS.filter(s => s.phase === p.id).forEach(s => {
       const status = stepStatus(s); const prog = stepProgress(s); const overdue = stepDue(s) < todayISO() && status !== "done";
-      const card = h("article", { class: "panel step" + (status === "done" ? " is-done" : "") });
-      card.append(h("div", { class: "step-head", onclick: () => openDrawer(s.id) },
+      const isOpen = (S.openSteps && S.openSteps.has(s.id)) || !!S.q || S.filter !== "all";
+      const card = h("article", { class: "panel step" + (status === "done" ? " is-done" : "") + (isOpen ? " open" : "") });
+      card.append(tapKey(h("div", { class: "step-head", "aria-expanded": String(isOpen) },
         h("div", { class: "step-no", text: status === "done" ? "✓" : s.n }),
         h("div", { style: "min-width:0" }, h("div", { class: "step-title", text: s.title }),
-          h("div", { class: "step-meta" }, h("span", { class: "mono", text: stepDueLabel(s) }), h("span", { text: stepOwner(s) }), st(s.id).cost ? h("span", { text: "Est. " + st(s.id).cost }) : null)),
-        h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id))));
-      const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }));
+          h("div", { class: "step-meta" }, h("span", { class: "mono", text: stepDueLabel(s) }))),
+        h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id), h("span", { class: "chev" }))), () => toggleSet("openSteps", s.id)));
+      if (!isOpen) { box.append(card); return; }
+      const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }),
+        h("div", null, h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "Details and comments →", onclick: () => openDrawer(s.id) })));
       if (s.tasksLabel) body.append(h("div", { class: "eyebrow", text: s.tasksLabel }));
       const ul = h("ul", { class: "tasks" });
       const rows = s.tasks.map(t => ({ id: t.id, title: t.title, who: t.who })).concat(customFor(s.id).map(i => ({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due })));
@@ -814,11 +956,16 @@ function taskRow(t) {
   const d = isDone(t.id); const s = st(t.id);
   const meta = [t.who, t.due ? "Due " + fmtDate(t.due) : null, d && s.by !== undefined ? "Done by " + nameOf(s.by) : null].filter(Boolean).join(" · ");
   return h("li", { class: "task" + (d ? " done" : "") },
-    h("input", { type: "checkbox", class: "cb", checked: d, disabled: S.readOnly, "aria-label": "Done: " + t.title, onchange: () => toggleDone(t.id) }),
+    h("label", { class: "cbwrap" }, h("input", { type: "checkbox", class: "cb", checked: d, disabled: S.readOnly, "aria-label": "Done: " + t.title, onchange: () => toggleDone(t.id) })),
     h("div", { class: "t-title", onclick: () => openDrawer(t.id) }, h("div", { class: "t-main", text: t.title }), meta ? h("div", { class: "t-who", text: meta }) : null),
     h("div", { class: "t-side" }, t.custom ? h("span", { class: "chip", text: "Added" }) : null, cmtChip(t.id)));
 }
 function addTaskForm(section) {
+  const wrap = h("div");
+  const open = h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "+ Add a task", onclick: () => { wrap.replaceChildren(addTaskFormFull(section)); const i = wrap.querySelector("input"); if (i) i.focus(); } });
+  wrap.append(open); return wrap;
+}
+function addTaskFormFull(section) {
   const inp = h("input", { type: "text", id: "add-" + section, placeholder: "Add a task", "aria-label": "New task" });
   const own = h("input", { type: "text", id: "add-own-" + section, placeholder: "Owner", "aria-label": "Owner", style: "flex:0 1 140px;min-width:0" });
   const due = h("input", { type: "date", id: "add-due-" + section, "aria-label": "Due date", style: "flex:0 1 150px;min-width:0" });
@@ -830,8 +977,8 @@ function addTaskForm(section) {
 
 function vTimeline(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Timeline" }),
-    h("p", { text: "Every step, milestone and dated task in order. Change a step's target date from its detail panel and the timeline follows." }))));
-  const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
+    h("p", { text: "Tap a date for details." }))));
+  const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: "", status: stepStatus(s) }))
     .concat(MILESTONES.map(m => ({ id: m.id, date: m.date, label: fmtDate(m.date), title: m.title, sub: m.sub, milestone: true, status: isDone(m.id) ? "done" : "" })))
     .concat(S.items.filter(i => i.due).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: [i.owner, i.section !== "general" && ENT[i.section] ? ENT[i.section].title : null].filter(Boolean).join(" · "), status: isDone(i.id) ? "done" : "" })))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.milestone ? -1 : 1));
@@ -855,23 +1002,25 @@ function vTimeline(root) {
 }
 
 function vProps(root) {
-  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Property register" }),
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Properties" }),
     h("p", { text: META.propsIntro || "" }))));
   PROP_GROUPS.forEach(g => {
-    root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: g.name }), h("p", { text: g.note }))));
+    root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: g.name }), moreText(g.short || g.note, g.short ? g.note : null))));
     const grid = h("div", { class: "grid g-2" });
     PROPS.filter(p => p.group === g.id).forEach(p => {
       const s = st("p-" + p.id); const val = s.value || p.value;
       const est = !p.appraised && /\$/.test(val) && !s.value;
-      const card = h("article", { class: "panel prop" },
-        h("div", { class: "prop-top" },
-          h("div", { style: "min-width:0" }, h("h3", { onclick: () => openDrawer("p-" + p.id), text: p.name }), h("div", { class: "addr", text: p.addr })),
-          h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("div", { class: "val", text: val }),
-            p.appraised && !s.value ? h("span", { class: "chip done", text: "Appraised" }) : est ? h("span", { class: "chip est", text: "Estimate" }) : null)),
-        h("dl", { class: "kv" }, h("dt", { text: "Legal owner" }), h("dd", { text: s.owner || p.owner }), h("dt", { text: "Destination" }), h("dd", { text: s.dest || p.dest })),
-        h("div", { class: "open-item", text: "Open: " + (s.open || p.open) }),
+      const nDone = p.checks.filter(c => isDone(c.id)).length;
+      const isOpen = S.openProps && S.openProps.has(p.id);
+      const card = h("article", { class: "panel prop" + (isOpen ? " open" : "") },
+        tapKey(h("div", { class: "prop-top", "aria-expanded": String(!!isOpen) },
+          h("div", { style: "min-width:0" }, h("h3", { text: p.name }), h("div", { class: "addr", text: val + (est ? " (estimate)" : "") })),
+          h("div", { style: "display:flex;align-items:center;gap:6px;flex:none" }, cmtChip("p-" + p.id), h("span", { class: "chip " + (nDone === p.checks.length ? "done" : nDone ? "progress" : ""), text: nDone + "/" + p.checks.length }), h("span", { class: "chev" }))), () => toggleSet("openProps", p.id)));
+      if (isOpen) card.append(
+        h("div", { class: "open-item", text: "Still open: " + (s.open || p.open) }),
+        h("dl", { class: "kv" }, h("dt", { text: "Address" }), h("dd", { text: p.addr }), h("dt", { text: "Owner now" }), h("dd", { text: s.owner || p.owner }), h("dt", { text: "Where it goes" }), h("dd", { text: s.dest || p.dest })),
         h("div", { class: "checks" }, p.checks.map(c => h("button", { class: "check" + (isDone(c.id) ? " on" : ""), disabled: S.readOnly, "aria-pressed": isDone(c.id) ? "true" : "false", onclick: () => toggleDone(c.id) }, h("span", { class: "dot" }), c.title))),
-        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, h("button", { class: "linkish", style: "font-size:13px", onclick: () => openDrawer("p-" + p.id), text: "Details & comments" }), cmtChip("p-" + p.id)));
+        h("div", null, h("button", { class: "linkish", style: "font-size:13.5px", onclick: () => openDrawer("p-" + p.id), text: "Edit and comment →" })));
       grid.append(card);
     });
     root.append(grid);
@@ -885,12 +1034,13 @@ function vDecisions(root) {
     const panel = h("div", { class: "panel" });
     DECISIONS.filter(d => d.group === g.id).forEach(d => {
       const s = st(d.id); const status = s.decision || "open";
-      panel.append(h("div", { class: "dec", onclick: () => openDrawer(d.id) },
-        h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), h("div", { class: "ctx", text: d.ctx })),
-        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Deferred" : "Open" })),
-        h("div", { class: "a" + (s.answer ? " has" : ""), text: s.answer || "No answer recorded yet." })));
+      panel.append(tapKey(h("div", { class: "tap-row" },
+        h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), s.answer ? h("div", { class: "ans", text: s.answer }) : null),
+        h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Later" : "Open" }))), () => openDrawer(d.id)));
     });
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: g.name })), panel));
+    if (!S.decGroups) S.decGroups = new Set([DEC_GROUPS[0] && DEC_GROUPS[0].id]);
+    const n = DECISIONS.filter(d => d.group === g.id), nOpen = n.filter(d => (st(d.id).decision || "open") === "open").length;
+    root.append(group("decGroups", g.id, false, g.name, nOpen + " of " + n.length + " open", panel));
   });
 }
 
@@ -901,26 +1051,30 @@ function vManual(root) {
   MANUAL.forEach((m, i) => {
     const s = st(m.id).mstatus || ""; const lab = MANUAL_STATUSES.find(x => x[0] === s)[1];
     panel.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(m.id) },
-      h("div", { style: "display:flex;gap:10px;min-width:0" }, h("span", { class: "rule-n", text: i + 1 }), h("div", { style: "min-width:0" }, h("div", { class: "rt", text: m.title }), h("div", { class: "rs", text: m.text }))),
+      h("div", { style: "display:flex;gap:10px;min-width:0" }, h("span", { class: "rule-n", text: i + 1 }), h("div", { style: "min-width:0" }, h("div", { class: "rt", text: m.title }))),
       h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(m.id), h("span", { class: "chip " + (s === "final" ? "done" : s ? "progress" : ""), text: lab }))));
   });
   root.append(panel);
   RULES.forEach(r => {
     const p = h("div", { class: "panel" });
-    r.items.forEach((it, i) => p.append(h("div", { class: "row", style: "justify-content:flex-start" }, h("span", { class: "rule-n", text: i + 1 }), h("div", null, h("div", { class: "rt", text: it[0] }), h("div", { class: "rs", text: it[1] })))));
-    p.append(h("div", { class: "row" }, h("div", { class: "rs", style: "color:var(--brass)" }, h("b", { text: "Why it matters: " }), r.why)));
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: r.title }), h("span", { class: "range", text: "Operating rules for the bookkeeper" })), p));
+    r.items.forEach(it => p.append(h("details", { class: "rule" }, h("summary", { text: it[0] }), h("p", { text: it[1] }))));
+    p.append(h("details", { class: "rule" }, h("summary", { style: "color:var(--brass)", text: "Why it matters" }), h("p", { text: r.why })));
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: r.title })), p));
   });
 }
 
 function vTeam(root) {
-  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Open work for each person or firm, matched by the owner named on each step and task." }))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Tap a person to see their open tasks." }))));
   const panel = h("div", { class: "panel" });
   const keys = META.teamKeys || {};
-  const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "" })));
+  const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who, title: t.title, step: s.n }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "", title: i.title, step: "" })));
   TEAM.forEach(([n, role]) => {
-    const ks = keys[n] || [n]; const open = allTasks.filter(t => !isDone(t.id) && ks.some(k => t.who.includes(k))).length;
-    panel.append(h("div", { class: "row" }, h("div", null, h("div", { class: "rt", text: n }), h("div", { class: "rs", text: role })), h("span", { class: "chip", text: open + " open" })));
+    const ks = keys[n] || [n]; const mine = allTasks.filter(t => !isDone(t.id) && ks.some(k => t.who.includes(k)));
+    panel.append(tapKey(h("div", { class: "tap-row" }, h("div", { style: "min-width:0" }, h("div", { class: "q", text: n }), h("div", { class: "rs", text: role })),
+      h("span", { class: "chip" + (mine.length ? "" : " done"), text: mine.length ? mine.length + " open" : "Clear" })),
+      () => openSheet(n, h("p", { text: role }),
+        mine.length ? h("div", { class: "panel" }, mine.slice(0, 40).map(t => tapKey(h("div", { class: "tap-row" }, h("div", { class: "q", text: t.title }), t.step ? h("span", { class: "chip", text: "Step " + t.step }) : null), () => openDrawer(t.id))))
+          : h("p", { text: "Nothing open." }))));
   });
   root.append(panel);
 }
@@ -944,12 +1098,18 @@ function openDrawer(id) {
   const post = h("button", { class: "btn primary", type: "submit", disabled: S.readOnly, text: "Post comment" });
   const form = h("form", { class: "d-sec", onsubmit: e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return; post.disabled = true;
     addComment(id, v).then(ok => { post.disabled = false; if (ok) ta.value = ""; }); } }, ta, h("div", null, post));
-  const drawer = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "d-title" },
+  const drawer = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "d-title" }, h("div", { class: "grab" }),
     h("div", { class: "d-head" }, h("div", { style: "min-width:0" }, h("div", { class: "eyebrow", id: "d-kind" }), title), h("button", { class: "btn ghost", "aria-label": "Close", onclick: closeDrawer, text: "✕" })),
     h("div", { class: "d-body" }, h("div", { class: "d-sec", id: "d-info" }), ctrl,
       h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "Comments" }), thread, form),
       h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "History" }), h("div", { id: "d-hist", class: "note" }))));
   root.append(scrim, drawer);
+  // swipe down on the handle or header to close (phone sheet)
+  let y0 = null, dy = 0;
+  const startSwipe = e => { if (innerWidth > 640) return; y0 = e.touches[0].clientY; dy = 0; drawer.style.transition = "none"; };
+  const moveSwipe = e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); drawer.style.transform = "translateY(" + dy + "px)"; };
+  const endSwipe = () => { if (y0 == null) return; y0 = null; drawer.style.transition = "transform .18s ease-out"; if (dy > 90) { drawer.style.transform = "translateY(100%)"; setTimeout(closeDrawer, 170); } else drawer.style.transform = ""; };
+  drawer.querySelectorAll(".grab, .d-head").forEach(el => { el.addEventListener("touchstart", startSwipe, { passive: true }); el.addEventListener("touchmove", moveSwipe, { passive: true }); el.addEventListener("touchend", endSwipe); });
   buildDrawerInfo(id); buildDrawerControls(id); refreshDrawer();
   setTimeout(() => drawer.querySelector(".d-head button").focus(), 0);
 }
@@ -964,14 +1124,16 @@ function buildDrawerInfo(id) {
     info.append(h("p", { text: "Added by " + nameOf(it.by) + " · " + relTime(it.at) + (where ? " · " + where : "") })); return; }
   document.getElementById("d-title").textContent = ent.kind === "step" ? ent.ref.title : ent.title;
   if (ent.kind === "step") { const s = ent.ref; kind.textContent = "Step " + s.n + " of 12 · " + PHASES.find(p => p.id === s.phase).name;
-    info.append(h("p", null, h("b", { text: "What: " }), s.what), h("p", null, h("b", { text: "What it does: " }), s.does), h("p", null, h("b", { text: "Deliverable: " }), s.deliverable), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
-  if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Owner: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }), h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
+    info.append(h("p", { text: s.what }), h("p", null, h("b", { text: "Why: " }), s.does), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
+  if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Who: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }),
+    ent.ref.legal ? h("p", { class: "note" }, h("b", { text: "Lawyer's wording: " }), ent.ref.legal) : null, h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
   if (ent.kind === "prop") { const p = ent.ref; kind.textContent = "Property"; info.append(h("p", { text: p.addr }), h("p", null, h("b", { text: "From the plan: " }), p.value + (p.appraised ? " (appraised)" : " (estimate)") + " · " + p.owner + " → " + p.dest)); }
   if (ent.kind === "pcheck") { kind.textContent = "Property check"; info.append(h("button", { class: "linkish", onclick: () => openDrawer("p-" + ent.parent.id), text: "Open " + ent.parent.name + " →" })); }
   if (ent.kind === "decision") { kind.textContent = "Decision"; info.append(h("p", { text: ent.ref.ctx })); }
   if (ent.kind === "manual") { kind.textContent = META.manualKind || "Family manual"; info.append(h("p", { text: ent.ref.text })); }
   if (ent.kind === "issue") { const i = ent.ref; kind.textContent = "Finding · " + SEV[i.sev][0];
-    info.append(h("p", { text: i.detail }), h("p", null, h("b", { text: "Action: " }), i.action), h("p", { class: "note", text: "Sources: " + i.sources }),
+    info.append(i.note && !st(i.id).note ? h("p", { style: "border-left:3px solid var(--ok);padding-left:10px;color:var(--ink)" }, h("b", { text: "Decision: " }), i.note.replace(/^Decided [^:]*: /, "")) : null,
+      h("p", { text: i.detail }), h("p", null, h("b", { text: "What to do: " }), i.action), h("p", { class: "note", text: "From: " + i.sources }),
       i.link ? h("button", { class: "linkish", onclick: () => openDrawer(i.link), text: "Open " + entTitle(i.link) + " →" }) : null); }
   if (ent.kind === "schem") { const n = ent.ref; kind.textContent = "Schematic";
     info.append(h("p", { text: n.desc }), h("ul", { class: "codes" }, n.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1])))); }
@@ -1005,13 +1167,13 @@ function buildDrawerControls(id) {
     const due = h("input", { type: "date", id: "f-due", "data-key": "due", disabled: S.readOnly });
     due.addEventListener("change", () => setState(id, { due: due.value }, "changed the target date of"));
     f.append(...field("Status", sel), ...textField(id, "owner", "Owner", ent.ref.owner, "the owner"), ...field("Target date", due), ...textField(id, "cost", "Est. cost", "e.g. $8,500", "the cost estimate"));
-    c.append(h("div", { class: "eyebrow", text: "Action register" }), f, h("div", { class: "note", text: "Plan target: " + ent.ref.dueLabel + ". Leave status on Auto to follow the task checkboxes." }));
+    c.append(h("div", { class: "eyebrow", text: "Action register" }), f, h("div", { class: "note", text: "Plan target: " + ent.ref.dueLabel + ". Auto follows the checkboxes." }));
     const ul = h("ul", { class: "tasks", id: "d-tasks" }); c.append(h("div", { class: "eyebrow", text: "Tasks" }), ul);
     return;
   }
   if (ent.kind === "prop") {
     f.append(...textField(id, "value", "Value", ent.ref.value, "the value"), ...textField(id, "owner", "Legal owner", ent.ref.owner, "the legal owner"), ...textField(id, "dest", "Destination", ent.ref.dest, "the destination"), ...textField(id, "open", "Open item", ent.ref.open, "the open item"));
-    c.append(h("div", { class: "eyebrow", text: "Register entry" }), f, h("div", { class: "note", text: "Leave a field empty to show the plan's value." }), h("div", { class: "eyebrow", text: "Checks" }), h("div", { class: "checks", id: "d-checks" }));
+    c.append(h("div", { class: "eyebrow", text: "Register entry" }), f, h("div", { class: "note", text: "Leave blank to keep the plan's value." }), h("div", { class: "eyebrow", text: "Checks" }), h("div", { class: "checks", id: "d-checks" }));
     return;
   }
   if (ent.kind === "decision") {
@@ -1077,9 +1239,10 @@ function gate(...kids) {
   const g = document.getElementById("gate"); g.replaceChildren(h("div", { class: "gate-card panel" }, ...kids)); g.hidden = false;
   document.getElementById("view").hidden = true; document.getElementById("tabs").replaceChildren();
   document.getElementById("sync").hidden = true; document.getElementById("me").replaceChildren();
+  const bn = document.getElementById("bnav"); if (bn) bn.hidden = true;
   const f = g.querySelector("input"); if (f) setTimeout(() => f.focus(), 0);
 }
-function ungate() { const g = document.getElementById("gate"); g.hidden = true; g.replaceChildren(); document.getElementById("view").hidden = false; document.getElementById("sync").hidden = false; }
+function ungate() { const g = document.getElementById("gate"); g.hidden = true; g.replaceChildren(); document.getElementById("view").hidden = false; document.getElementById("sync").hidden = false; const bn = document.getElementById("bnav"); if (bn) bn.hidden = false; }
 function backendReady() {
   return new Promise(res => {
     if (window.TrustBackend) return res(window.TrustBackend);
@@ -1113,8 +1276,8 @@ function joinScreen(msg) {
     if (!role) { status.textContent = "That code didn't work. Check it with the person who invited you; codes can be replaced."; return; }
     clearUrlCode(); startSession(S.user);
   } }, h("label", { for: "join-name", class: "note", text: "Your name" }), name, h("label", { for: "join-code", class: "note", text: "Invite code" }), code, go);
-  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Your invite link already holds the code. Enter your name to join." : "Enter your name and the invite code you were given. No account or password needed." }),
-    form, status, h("p", { class: "note", text: "This device remembers you. On another device or browser, open the invite link again." }));
+  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Enter your name to join." : "Enter your name and invite code. No password needed." }),
+    form, status, h("p", { class: "note", text: "This phone will remember you." }));
   if (pre) setTimeout(() => name.focus(), 0);
 }
 async function tryJoin(name, code) {
@@ -1208,9 +1371,9 @@ function vAccess(root) {
   if (S.role !== "admin") { root.append(h("div", { class: "empty", text: "Only admins can manage access." })); return; }
   const codes = S.codes || {};
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Access & data" }),
-    h("p", { text: "Anyone with an invite link (or its code) can join with that role. Send the editor link to people who should check items off and comment, and the viewer link to people who should only read. Replacing a code stops it working for new joiners; people who already joined keep access until you remove them below." }))));
+    h("p", { text: "Send an invite link. Editors can make changes. Viewers can only look." }))));
   const grid = h("div", { class: "access-grid" });
-  [["editor", "Editor invite", "Check off, comment, add tasks."], ["viewer", "Viewer invite", "Read only."], ["admin", "Admin code", "Full control, including this page. Share sparingly."]].forEach(([role, label, hint]) => {
+  [["editor", "Editor link", "Can make changes."], ["viewer", "Viewer link", "Can only look."], ["admin", "Admin code", "Full control. Share with care."]].forEach(([role, label, hint]) => {
     const code = codes[role] || "";
     const link = code ? inviteLink(code) : "";
     const linkBox = h("input", { type: "text", id: "link-" + role, readonly: true, value: role === "admin" ? code : link, "aria-label": label, onfocus: e => e.target.select() });
@@ -1218,7 +1381,7 @@ function vAccess(root) {
     copy.addEventListener("click", () => copyText(role === "admin" ? code : link, copy));
     const confirmBox = h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" });
     const regen = h("button", { class: "btn ghost", type: "button", text: code ? "Replace code" : "Create code", onclick: () => {
-      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "Old links stop working for new joiners." : "" }),
+      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "The old link stops working." : "" }),
         h("button", { class: "btn primary", type: "button", text: "Confirm", onclick: async () => {
           try { await S.db.doc("config/codes").set(Object.assign({}, codes, { [role]: newCode() })); logActivity("access", "replaced the " + role + " invite code for"); toast("New " + role + " code created"); }
           catch (e) { toast("Couldn't save the new code."); } } }),
@@ -1244,14 +1407,14 @@ function vAccess(root) {
     panel.append(h("div", { class: "row" }, h("div", { style: "min-width:0" }, h("div", { class: "rt", text: (m.name || "Unnamed") + (m.id === S.uid ? " (you)" : "") }), h("div", { class: "rs", text: "Joined " + (m.at ? new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "") })), actions));
   });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "People who joined (" + members.length + ")" }),
-    h("p", { text: "Each device that joined shows up separately. Names are what people typed; they aren't verified." }))), panel);
+    h("p", { text: "Each phone or computer shows up once." }))), panel);
 
   const backup = h("button", { class: "btn", text: "Download a backup (JSON)", onclick: () => {
     const data = { exportedAt: new Date().toISOString(), state: S.state, comments: S.comments, items: S.items, activity: S.activity, users: S.names, members: (S.members || []).map(m => ({ id: m.id, name: m.name, role: m.role, at: m.at })), plan: { META, STEPS, PROPS, DECISIONS, ISSUES } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = h("a", { href: url, download: "trust-tracker-backup-" + todayISO() + ".json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "Plan data" }),
-    h("p", { text: "The steps, properties, findings and schematic come from the plan data file. Loading a new file replaces them for everyone; check-offs, comments and added tasks are kept. Never commit that file to the public repository." }))),
+    h("p", { text: "Load a new plan file to update the wording. Check-offs and comments stay. Never put this file on GitHub." }))),
     h("div", { class: "panel", style: "padding:16px;display:flex;flex-direction:column;gap:12px" }, importInput(), h("div", null, backup)));
 }
 
