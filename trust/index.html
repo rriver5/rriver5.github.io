@@ -241,7 +241,11 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .sch-wrap { display: flex; flex-direction: column; gap: 16px; }
 .seg.scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg.scroll button { white-space: nowrap; flex: none; }
-.sch-canvas { overflow-x: auto; padding: 12px; }
+.sch-canvas { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sch-scroll { overflow-x: auto; }
+.sch-sel { display: flex; gap: 8px 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 12px; border-radius: 6px; background: var(--accent-soft); font-size: 14px; }
+.sch-sel b { font-weight: 600; }
+.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-mono); font-size: 12.5px; }
 .sch-canvas svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--f-body); }
 .sch-canvas .fr { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .sch-canvas .fr-l { fill: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
@@ -276,6 +280,66 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
+/* Phone layout: tighter spacing, compact header, schematic callout as a bottom sheet */
+.sch-sheet { display: none; }
+@media (max-width: 640px) {
+  body { font-size: 14.5px; }
+  main { gap: 12px; padding-block: 10px 72px; }
+  .brand-row { padding-block: 8px 2px; gap: 6px; }
+  .brand h1 { font-size: 17px; }
+  .brand p { display: none; }
+  .who { font-size: 12px; }
+  nav.tabs a { padding: 7px 10px 8px; font-size: 13.5px; }
+  .section-head h2 { font-size: 17px; }
+  .section-head p { font-size: 13.5px; margin-top: 2px; }
+  .sch-lede { display: none; }
+  .grid { gap: 10px; }
+  .stat { padding: 10px 12px; }
+  .stat .v { font-size: 20px; }
+  .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .step-head { padding: 10px 12px; gap: 10px; }
+  .step-body { padding: 10px 12px 12px; }
+  .row, .dec, .act { padding-left: 12px; padding-right: 12px; }
+  .prop, .totals { padding: 12px; }
+  .banner { padding: 8px 12px; font-size: 13.5px; }
+  .sch-canvas { padding: 8px; gap: 8px; }
+  .sch-canvas svg { min-width: 760px; }
+  .sch-canvas .legend { font-size: 11.5px; gap: 6px 10px; }
+  .sch-sel { display: none; }
+  .sch-side { padding: 12px; }
+  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; max-height: 46vh; overflow-y: auto;
+    background: var(--surface); border-top: 2px solid var(--accent); box-shadow: 0 -6px 24px rgba(10,18,22,.22);
+    padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .sch-sheet h3 { font-size: 15.5px; font-family: var(--f-body); }
+  .sch-sheet p { margin: 0; font-size: 13.5px; color: var(--sub); }
+  .sch-sheet .codes { gap: 5px; }
+  .sch-sheet .codes li { font-size: 13px; }
+  .sch-sheet .codes b { display: inline; margin-right: 6px; }
+  .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sch-sheet .btn { padding: 6px 10px; font-size: 13.5px; }
+}
+/* Phone in landscape (short and wide): callout as a panel on the right, header scrolls away */
+@media (max-height: 520px) and (min-width: 641px) {
+  header.top { position: static; }
+  main { gap: 12px; padding-block: 10px 24px; }
+  .brand-row { padding-block: 6px 2px; }
+  .brand h1 { font-size: 17px; }
+  .brand p, .sch-lede { display: none; }
+  .sch-canvas { padding: 8px; gap: 8px; }
+  .sch-sel { display: none; }
+  .sch-scroll.has-sheet svg { margin-right: min(46vw, 380px); }
+  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto;
+    background: var(--surface); border-left: 2px solid var(--accent); box-shadow: -6px 0 24px rgba(10,18,22,.22);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 14px; }
+  .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .sch-sheet h3 { font-size: 15px; font-family: var(--f-body); }
+  .sch-sheet p { margin: 0; font-size: 13px; color: var(--sub); }
+  .sch-sheet .codes { gap: 5px; }
+  .sch-sheet .codes li { font-size: 12.5px; }
+  .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sch-sheet .btn { padding: 6px 10px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Standalone page base (the artifact viewer used to supply these) */
 html { -webkit-text-size-adjust: 100%; }
@@ -546,7 +610,7 @@ function vSchematic(root) {
   if (!S.sch) S.sch = { view: "all", codes: true, sel: "n-trust" };
   const view = SCH_VIEWS.find(v => v[0] === S.sch.view);
   root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "The structure, with the tax code behind each piece" }),
-    h("p", null, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
+    h("p", { class: "sch-lede" }, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
   const seg = h("div", { class: "seg scroll", role: "group", "aria-label": "Highlight" }, SCH_VIEWS.map(v => h("button", { "aria-pressed": S.sch.view === v[0] ? "true" : "false", text: v[1], onclick: () => { S.sch.view = v[0]; render(); } })));
   const tog = h("label", { style: "display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer" },
     h("input", { type: "checkbox", id: "sch-codes", checked: S.sch.codes, onchange: e => { S.sch.codes = e.target.checked; render(); } }), "Show tax codes");
@@ -567,7 +631,7 @@ function vSchematic(root) {
     g.append(sv("polyline", { class: "ed" + (e.teal ? " teal" : "") + (e.dash ? " dash" : ""), points: e.pts.map(p => p.join(",")).join(" "), "marker-end": "url(#arr)", style: "color:" + (e.teal ? "var(--accent)" : "var(--ink)") }));
     g.append(sv("polyline", { points: e.pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "transparent", "stroke-width": 14 }));
     g.append(sv("text", { class: "el", x: e.lx, y: e.ly + 10 }, e.label), sv("text", { class: "cd", x: e.lx, y: e.ly + 24 }, e.code));
-    g.addEventListener("click", () => { S.sch.sel = e.id; render(); });
+    g.addEventListener("click", () => { S.sch.sel = e.id; S.sch.sheet = true; render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = e.id; render(); } });
     svg.append(g);
   });
@@ -584,12 +648,18 @@ function vSchematic(root) {
     const ss = schSchemStatus(n);
     if (ss.step) g.append(sv("circle", { class: "sdot", cx: n.x + n.w - 8, cy: n.y + 8, r: 6, fill: DOT[ss.step] }));
     if (ss.issues) { const cx = n.x + 10, cy = n.y + 8; g.append(sv("circle", { class: "iss", cx, cy, r: 8 }), sv("text", { class: "iss-t", x: cx, y: cy + 3.5, "text-anchor": "middle" }, String(ss.issues))); }
-    g.addEventListener("click", () => { S.sch.sel = n.id; render(); });
+    g.addEventListener("click", () => { S.sch.sel = n.id; S.sch.sheet = true; render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = n.id; render(); } });
     svg.append(g);
   });
-  const canvas = h("div", { class: "panel sch-canvas" }, svg,
-    h("div", { class: "legend", style: "margin-top:10px" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
+  const sel0 = schItem(S.sch.sel) || SCH_NODES[1];
+  const scroller = h("div", { class: "sch-scroll" }, svg);
+  scroller.addEventListener("scroll", () => { S.sch.sx = scroller.scrollLeft; });
+  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), sel0.code ? h("span", { class: "cd", text: sel0.code }) : null,
+    h("span", { style: "flex:1 1 260px;min-width:0;color:var(--sub)", text: sel0.desc }),
+    h("button", { class: "linkish", type: "button", text: "Full details ↓", onclick: () => { const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } }));
+  const canvas = h("div", { class: "panel sch-canvas" }, scroller, selBar,
+    h("div", { class: "legend" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
       h("span", null, h("i", { style: "background:var(--bad)" }), "Open findings"), h("span", { class: "code-red", text: "Red = IRC and regulation references, for counsel to confirm" })));
   // side panel
   const it = schItem(S.sch.sel) || SCH_NODES[1];
@@ -597,7 +667,7 @@ function vSchematic(root) {
     h("p", { style: "margin:0;font-size:14px;color:var(--sub)", text: it.desc }),
     h("div", { class: "eyebrow", text: "Tax code" }), h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))));
   const right = h("div");
-  const side = h("aside", { class: "panel sch-side", "aria-live": "polite" }, left, right);
+  const side = h("aside", { class: "panel sch-side", id: "sch-detail", style: "scroll-margin-top:130px" }, left, right);
   const links = it.links.map(resolveLink).filter(Boolean);
   if (links.length) { right.append(h("div", { class: "eyebrow", text: "In the tracker" }));
     const ul = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
@@ -606,6 +676,27 @@ function vSchematic(root) {
     right.append(ul); }
   right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
   root.append(h("div", { class: "sch-wrap" }, canvas, side));
+  if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
+  if (S.sch.sheet) {
+    const closeSheet = () => { S.sch.sheet = false; render(); };
+    const sheet = h("div", { class: "sch-sheet", role: "region", "aria-label": "Selected piece", "aria-live": "polite" },
+      h("div", { class: "sh-top" }, h("h3", { text: it.title || it.label }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", style: "padding:2px 8px", onclick: closeSheet, text: "✕" })),
+      h("p", { text: it.desc }),
+      h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))),
+      h("div", { class: "sh-actions" },
+        h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
+        h("button", { class: "btn primary", type: "button", text: "Comment", onclick: () => openDrawer(it.id) })));
+    root.append(sheet); scroller.classList.add("has-sheet");
+    // keep the clicked shape visible above the sheet
+    requestAnimationFrame(() => { if (getComputedStyle(sheet).display === "none") return;
+      const el = svg.querySelector(".nd.sel"); if (!el) return;
+      let r = el.getBoundingClientRect(); const sr = sheet.getBoundingClientRect();
+      if (sr.height >= innerHeight * 0.9) {   // side panel (landscape)
+        const limitX = sr.left - 12;
+        if (r.right > limitX) { scroller.scrollLeft += r.right - limitX; S.sch.sx = scroller.scrollLeft; }
+        if (r.top < 8) window.scrollBy(0, r.top - 8); else if (r.bottom > innerHeight - 8) window.scrollBy(0, r.bottom - innerHeight + 8);
+      } else { const limit = innerHeight - sr.height - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
+  }
 }
 
 function vOverview(root) {
