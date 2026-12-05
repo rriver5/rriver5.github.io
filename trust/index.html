@@ -280,6 +280,19 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 
+.more { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.chev { display: inline-block; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(-45deg); transition: transform .15s; flex: none; margin: 6px 4px 0 2px; }
+.open > .step-head .chev, .open > .prop-top .chev { transform: rotate(45deg); }
+.step-head, .prop-top { cursor: pointer; }
+.tap-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.tap-row:last-child { border-bottom: 0; }
+.tap-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.tap-row .q { font-weight: 500; min-width: 0; }
+.tap-row .ans { font-size: 13.5px; color: var(--sub); border-left: 3px solid var(--accent); padding-left: 8px; margin-top: 4px; }
+details.rule { border-bottom: 1px solid var(--line); }
+details.rule:last-child { border-bottom: 0; }
+details.rule summary { padding: 11px 16px; cursor: pointer; font-weight: 500; list-style-position: outside; margin-left: 18px; padding-left: 4px; }
+details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: var(--sub); }
 /* Phone layout: tighter spacing, compact header, schematic callout as a bottom sheet */
 .sch-sheet { display: none; }
 @media (max-width: 640px) {
@@ -299,7 +312,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
   .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .step-head { padding: 10px 12px; gap: 10px; }
   .step-body { padding: 10px 12px 12px; }
-  .row, .dec, .act { padding-left: 12px; padding-right: 12px; }
+  .row, .dec, .act, .tap-row { padding-left: 12px; padding-right: 12px; }
   .prop, .totals { padding: 12px; }
   .banner { padding: 8px 12px; font-size: 13.5px; }
   .sch-canvas { padding: 8px; gap: 8px; }
@@ -471,6 +484,15 @@ function h(tag, attrs, ...kids) {
   for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
   return el;
 }
+function moreText(short, long) {
+  const p = h("p", { text: short }); if (!long) return p;
+  const extra = h("p", { text: long, hidden: true });
+  const btn = h("button", { class: "linkish", type: "button", "aria-expanded": "false", style: "font-size:13.5px", text: "More" });
+  btn.addEventListener("click", () => { const o = extra.hidden; extra.hidden = !o; btn.textContent = o ? "Less" : "More"; btn.setAttribute("aria-expanded", String(o)); });
+  return h("div", { class: "more" }, p, extra, btn);
+}
+function toggleSet(key, id) { const set = S[key] || (S[key] = new Set()); set.has(id) ? set.delete(id) : set.add(id); render(); }
+function tapKey(el, fn) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.addEventListener("click", fn); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(e); } }); return el; }
 function toast(msg) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t);
@@ -560,22 +582,17 @@ function issueStatus(i) { return st(i.id).istatus || "open"; }
 function openIssues() { return ISSUES.filter(i => { const s = issueStatus(i); return s === "open" || s === "working"; }); }
 function vReview(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: META.reviewEyebrow || "Review" }), h("h2", { text: "What could go wrong" }),
-    h("p", { text: META.reviewIntro || "" }))));
-  const counts = h("div", { class: "grid g-4" });
-  ["critical", "high", "medium"].forEach(k => { const all = ISSUES.filter(i => i.sev === k); const open = all.filter(i => openIssues().includes(i)).length;
-    counts.append(h("div", { class: "panel stat" }, h("div", { class: "v", text: open + " / " + all.length }), h("div", { class: "l", text: SEV[k][0] + " findings still open" }))); });
-  root.append(counts);
+    moreText(META.reviewIntro || "", META.reviewMore))));
   ["critical", "high", "medium"].forEach(k => {
+    const all = ISSUES.filter(i => i.sev === k); const open = all.filter(i => openIssues().includes(i)).length;
     const panel = h("div", { class: "panel" });
-    ISSUES.filter(i => i.sev === k).forEach(i => {
+    all.forEach(i => {
       const s = issueStatus(i); const lab = ISSUE_STATUSES.find(x => x[0] === s)[1]; const closed = s === "resolved" || s === "na";
-      panel.append(h("div", { class: "dec", onclick: () => openDrawer(i.id), style: closed ? "opacity:.6" : null },
-        h("div", { style: "min-width:0" }, h("div", { class: "q", text: i.title }), h("div", { class: "ctx", text: i.sources })),
-        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed ? lab : s === "working" ? lab : SEV[k][0] })),
-        h("div", { class: "a", text: i.detail }),
-        h("div", { class: "a has", text: (st(i.id).note ? "Resolution: " + st(i.id).note : "Action: " + i.action) })));
+      panel.append(tapKey(h("div", { class: "tap-row", style: closed ? "opacity:.6" : null },
+        h("div", { class: "q", text: i.title }),
+        h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed || s === "working" ? lab : "Open" }))), () => openDrawer(i.id)));
     });
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: SEV[k][0] }), h("span", { class: "range", text: k === "critical" ? "Resolve before the Dec 4 and Dec 11 targets" : k === "high" ? "Resolve before the gift" : "Resolve before filing" })), panel));
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: SEV[k][0] + " · " + open + " open" }), h("span", { class: "range", text: k === "critical" ? "Fix before Dec 4 and Dec 11" : k === "high" ? "Fix before the gift" : "Fix before filing" })), panel));
   });
 }
 
@@ -609,7 +626,7 @@ const DOT = { done: "var(--ok)", progress: "var(--info)", blocked: "var(--bad)",
 function vSchematic(root) {
   if (!S.sch) S.sch = { view: "all", codes: true, sel: "n-trust" };
   const view = SCH_VIEWS.find(v => v[0] === S.sch.view);
-  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "The structure, with the tax code behind each piece" }),
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "How it all fits together" }),
     h("p", { class: "sch-lede" }, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
   const seg = h("div", { class: "seg scroll", role: "group", "aria-label": "Highlight" }, SCH_VIEWS.map(v => h("button", { "aria-pressed": S.sch.view === v[0] ? "true" : "false", text: v[1], onclick: () => { S.sch.view = v[0]; render(); } })));
   const tog = h("label", { style: "display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer" },
@@ -708,17 +725,17 @@ function vOverview(root) {
   root.append(h("div", { class: "section-head" },
     h("div", null, h("div", { class: "eyebrow", text: meet > 0 ? ml + " in " + meet + (meet === 1 ? " day" : " days") : meet === 0 ? ml + " today" : "Implementation under way" }),
       h("h2", { text: META.headline || "" }),
-      h("p", { text: META.purpose || "" }))));
+      moreText(META.purpose || "", META.purposeMore))));
 
   const stats = h("div", { class: "grid g-4" });
   const stat = (v, l, pct) => h("div", { class: "panel stat" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
-  stats.append(stat(done + " / " + all.length, "Plan tasks checked off", all.length ? Math.round(done / all.length * 100) : 0),
-    stat(stepsDone + " / 12", "Steps complete", Math.round(stepsDone / 12 * 100)),
-    stat(decs + " / " + DECISIONS.length, "Decisions recorded", Math.round(decs / DECISIONS.length * 100)),
-    stat(pDone + " / " + propChecks.length, "Property checks done", Math.round(pDone / propChecks.length * 100)));
+  stats.append(stat(done + " / " + all.length, "Tasks done", all.length ? Math.round(done / all.length * 100) : 0),
+    stat(stepsDone + " / 12", "Steps done", Math.round(stepsDone / 12 * 100)),
+    stat(decs + " / " + DECISIONS.length, "Decisions made", Math.round(decs / DECISIONS.length * 100)),
+    stat(pDone + " / " + propChecks.length, "Property checks", Math.round(pDone / propChecks.length * 100)));
   const crit = openIssues().filter(i => i.sev === "critical");
   if (crit.length) root.append(h("a", { href: "#review", class: "banner", style: "text-decoration:none;display:block;background:var(--bad-soft);border-color:transparent" },
-    h("b", { text: crit.length + " critical " + (crit.length === 1 ? "finding" : "findings") + " open: " }), crit.map(i => i.title).join(" · "), " →"));
+    h("b", { text: crit.length + " critical " + (crit.length === 1 ? "problem" : "problems") + " to fix" }), "  →"));
   root.append(stats);
 
   const cols = h("div", { class: "grid g-2" });
@@ -765,7 +782,7 @@ function actRows(panel, list) {
 function matches(text) { return !S.q || text.toLowerCase().includes(S.q.toLowerCase()); }
 function vSteps(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "The 12 steps" }),
-    h("p", { text: "Tap a step or task to open it: set the owner, date, cost and status, and comment. Tick the box to check a task off. Each step's gate must be met before the next step." }))));
+    h("p", { text: "Tap a step to see its tasks. Tick a box when a task is done." }))));
   const search = h("input", { type: "text", id: "step-search", placeholder: "Search tasks", value: S.q, "aria-label": "Search tasks",
     oninput: e => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById("step-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter" }, [["all", "All"], ["open", "Open"], ["done", "Done"]].map(([k, l]) =>
@@ -776,13 +793,16 @@ function vSteps(root) {
     const box = h("section", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: p.name }), h("span", { class: "range", text: p.range })));
     STEPS.filter(s => s.phase === p.id).forEach(s => {
       const status = stepStatus(s); const prog = stepProgress(s); const overdue = stepDue(s) < todayISO() && status !== "done";
-      const card = h("article", { class: "panel step" + (status === "done" ? " is-done" : "") });
-      card.append(h("div", { class: "step-head", onclick: () => openDrawer(s.id) },
+      const isOpen = (S.openSteps && S.openSteps.has(s.id)) || !!S.q || S.filter !== "all";
+      const card = h("article", { class: "panel step" + (status === "done" ? " is-done" : "") + (isOpen ? " open" : "") });
+      card.append(tapKey(h("div", { class: "step-head", "aria-expanded": String(isOpen) },
         h("div", { class: "step-no", text: status === "done" ? "✓" : s.n }),
         h("div", { style: "min-width:0" }, h("div", { class: "step-title", text: s.title }),
-          h("div", { class: "step-meta" }, h("span", { class: "mono", text: stepDueLabel(s) }), h("span", { text: stepOwner(s) }), st(s.id).cost ? h("span", { text: "Est. " + st(s.id).cost }) : null)),
-        h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id))));
-      const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }));
+          h("div", { class: "step-meta" }, h("span", { class: "mono", text: stepDueLabel(s) }))),
+        h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id), h("span", { class: "chev" }))), () => toggleSet("openSteps", s.id)));
+      if (!isOpen) { box.append(card); return; }
+      const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }),
+        h("div", null, h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "Owner, date, cost and comments →", onclick: () => openDrawer(s.id) })));
       if (s.tasksLabel) body.append(h("div", { class: "eyebrow", text: s.tasksLabel }));
       const ul = h("ul", { class: "tasks" });
       const rows = s.tasks.map(t => ({ id: t.id, title: t.title, who: t.who })).concat(customFor(s.id).map(i => ({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due })));
@@ -830,7 +850,7 @@ function addTaskForm(section) {
 
 function vTimeline(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Timeline" }),
-    h("p", { text: "Every step, milestone and dated task in order. Change a step's target date from its detail panel and the timeline follows." }))));
+    h("p", { text: "Every date in order. Tap one to open it." }))));
   const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
     .concat(MILESTONES.map(m => ({ id: m.id, date: m.date, label: fmtDate(m.date), title: m.title, sub: m.sub, milestone: true, status: isDone(m.id) ? "done" : "" })))
     .concat(S.items.filter(i => i.due).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: [i.owner, i.section !== "general" && ENT[i.section] ? ENT[i.section].title : null].filter(Boolean).join(" · "), status: isDone(i.id) ? "done" : "" })))
@@ -855,23 +875,25 @@ function vTimeline(root) {
 }
 
 function vProps(root) {
-  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Property register" }),
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Properties" }),
     h("p", { text: META.propsIntro || "" }))));
   PROP_GROUPS.forEach(g => {
-    root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: g.name }), h("p", { text: g.note }))));
+    root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: g.name }), moreText(g.short || g.note, g.short ? g.note : null))));
     const grid = h("div", { class: "grid g-2" });
     PROPS.filter(p => p.group === g.id).forEach(p => {
       const s = st("p-" + p.id); const val = s.value || p.value;
       const est = !p.appraised && /\$/.test(val) && !s.value;
-      const card = h("article", { class: "panel prop" },
-        h("div", { class: "prop-top" },
-          h("div", { style: "min-width:0" }, h("h3", { onclick: () => openDrawer("p-" + p.id), text: p.name }), h("div", { class: "addr", text: p.addr })),
-          h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("div", { class: "val", text: val }),
-            p.appraised && !s.value ? h("span", { class: "chip done", text: "Appraised" }) : est ? h("span", { class: "chip est", text: "Estimate" }) : null)),
-        h("dl", { class: "kv" }, h("dt", { text: "Legal owner" }), h("dd", { text: s.owner || p.owner }), h("dt", { text: "Destination" }), h("dd", { text: s.dest || p.dest })),
-        h("div", { class: "open-item", text: "Open: " + (s.open || p.open) }),
+      const nDone = p.checks.filter(c => isDone(c.id)).length;
+      const isOpen = S.openProps && S.openProps.has(p.id);
+      const card = h("article", { class: "panel prop" + (isOpen ? " open" : "") },
+        tapKey(h("div", { class: "prop-top", "aria-expanded": String(!!isOpen) },
+          h("div", { style: "min-width:0" }, h("h3", { text: p.name }), h("div", { class: "addr", text: val + (est ? " (estimate)" : "") })),
+          h("div", { style: "display:flex;align-items:center;gap:6px;flex:none" }, cmtChip("p-" + p.id), h("span", { class: "chip " + (nDone === p.checks.length ? "done" : nDone ? "progress" : ""), text: nDone + "/" + p.checks.length }), h("span", { class: "chev" }))), () => toggleSet("openProps", p.id)));
+      if (isOpen) card.append(
+        h("div", { class: "open-item", text: "Still open: " + (s.open || p.open) }),
+        h("dl", { class: "kv" }, h("dt", { text: "Address" }), h("dd", { text: p.addr }), h("dt", { text: "Owner now" }), h("dd", { text: s.owner || p.owner }), h("dt", { text: "Where it goes" }), h("dd", { text: s.dest || p.dest })),
         h("div", { class: "checks" }, p.checks.map(c => h("button", { class: "check" + (isDone(c.id) ? " on" : ""), disabled: S.readOnly, "aria-pressed": isDone(c.id) ? "true" : "false", onclick: () => toggleDone(c.id) }, h("span", { class: "dot" }), c.title))),
-        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, h("button", { class: "linkish", style: "font-size:13px", onclick: () => openDrawer("p-" + p.id), text: "Details & comments" }), cmtChip("p-" + p.id)));
+        h("div", null, h("button", { class: "linkish", style: "font-size:13.5px", onclick: () => openDrawer("p-" + p.id), text: "Edit and comment →" })));
       grid.append(card);
     });
     root.append(grid);
@@ -885,10 +907,9 @@ function vDecisions(root) {
     const panel = h("div", { class: "panel" });
     DECISIONS.filter(d => d.group === g.id).forEach(d => {
       const s = st(d.id); const status = s.decision || "open";
-      panel.append(h("div", { class: "dec", onclick: () => openDrawer(d.id) },
-        h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), h("div", { class: "ctx", text: d.ctx })),
-        h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Deferred" : "Open" })),
-        h("div", { class: "a" + (s.answer ? " has" : ""), text: s.answer || "No answer recorded yet." })));
+      panel.append(tapKey(h("div", { class: "tap-row" },
+        h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), s.answer ? h("div", { class: "ans", text: s.answer }) : null),
+        h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Later" : "Open" }))), () => openDrawer(d.id)));
     });
     root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: g.name })), panel));
   });
@@ -901,20 +922,20 @@ function vManual(root) {
   MANUAL.forEach((m, i) => {
     const s = st(m.id).mstatus || ""; const lab = MANUAL_STATUSES.find(x => x[0] === s)[1];
     panel.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(m.id) },
-      h("div", { style: "display:flex;gap:10px;min-width:0" }, h("span", { class: "rule-n", text: i + 1 }), h("div", { style: "min-width:0" }, h("div", { class: "rt", text: m.title }), h("div", { class: "rs", text: m.text }))),
+      h("div", { style: "display:flex;gap:10px;min-width:0" }, h("span", { class: "rule-n", text: i + 1 }), h("div", { style: "min-width:0" }, h("div", { class: "rt", text: m.title }))),
       h("div", { style: "display:flex;gap:6px;align-items:center" }, cmtChip(m.id), h("span", { class: "chip " + (s === "final" ? "done" : s ? "progress" : ""), text: lab }))));
   });
   root.append(panel);
   RULES.forEach(r => {
     const p = h("div", { class: "panel" });
-    r.items.forEach((it, i) => p.append(h("div", { class: "row", style: "justify-content:flex-start" }, h("span", { class: "rule-n", text: i + 1 }), h("div", null, h("div", { class: "rt", text: it[0] }), h("div", { class: "rs", text: it[1] })))));
-    p.append(h("div", { class: "row" }, h("div", { class: "rs", style: "color:var(--brass)" }, h("b", { text: "Why it matters: " }), r.why)));
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: r.title }), h("span", { class: "range", text: "Operating rules for the bookkeeper" })), p));
+    r.items.forEach(it => p.append(h("details", { class: "rule" }, h("summary", { text: it[0] }), h("p", { text: it[1] }))));
+    p.append(h("details", { class: "rule" }, h("summary", { style: "color:var(--brass)", text: "Why it matters" }), h("p", { text: r.why })));
+    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: r.title })), p));
   });
 }
 
 function vTeam(root) {
-  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Open work for each person or firm, matched by the owner named on each step and task." }))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Who does what, and how much each still has open." }))));
   const panel = h("div", { class: "panel" });
   const keys = META.teamKeys || {};
   const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "" })));
@@ -964,14 +985,14 @@ function buildDrawerInfo(id) {
     info.append(h("p", { text: "Added by " + nameOf(it.by) + " · " + relTime(it.at) + (where ? " · " + where : "") })); return; }
   document.getElementById("d-title").textContent = ent.kind === "step" ? ent.ref.title : ent.title;
   if (ent.kind === "step") { const s = ent.ref; kind.textContent = "Step " + s.n + " of 12 · " + PHASES.find(p => p.id === s.phase).name;
-    info.append(h("p", null, h("b", { text: "What: " }), s.what), h("p", null, h("b", { text: "What it does: " }), s.does), h("p", null, h("b", { text: "Deliverable: " }), s.deliverable), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
+    info.append(h("p", { text: s.what }), h("p", null, h("b", { text: "Why: " }), s.does), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
   if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Owner: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }), h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
   if (ent.kind === "prop") { const p = ent.ref; kind.textContent = "Property"; info.append(h("p", { text: p.addr }), h("p", null, h("b", { text: "From the plan: " }), p.value + (p.appraised ? " (appraised)" : " (estimate)") + " · " + p.owner + " → " + p.dest)); }
   if (ent.kind === "pcheck") { kind.textContent = "Property check"; info.append(h("button", { class: "linkish", onclick: () => openDrawer("p-" + ent.parent.id), text: "Open " + ent.parent.name + " →" })); }
   if (ent.kind === "decision") { kind.textContent = "Decision"; info.append(h("p", { text: ent.ref.ctx })); }
   if (ent.kind === "manual") { kind.textContent = META.manualKind || "Family manual"; info.append(h("p", { text: ent.ref.text })); }
   if (ent.kind === "issue") { const i = ent.ref; kind.textContent = "Finding · " + SEV[i.sev][0];
-    info.append(h("p", { text: i.detail }), h("p", null, h("b", { text: "Action: " }), i.action), h("p", { class: "note", text: "Sources: " + i.sources }),
+    info.append(h("p", { text: i.detail }), h("p", null, h("b", { text: "What to do: " }), i.action), h("p", { class: "note", text: "From: " + i.sources }),
       i.link ? h("button", { class: "linkish", onclick: () => openDrawer(i.link), text: "Open " + entTitle(i.link) + " →" }) : null); }
   if (ent.kind === "schem") { const n = ent.ref; kind.textContent = "Schematic";
     info.append(h("p", { text: n.desc }), h("ul", { class: "codes" }, n.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1])))); }
