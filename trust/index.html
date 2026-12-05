@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Trust Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d5a56">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trust Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
 <style>
@@ -34,7 +42,9 @@
   --f-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
   --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --r: 8px;
+  --r: 12px;
+  --code-soft: #fbe7e5;
+  --elev: 0 1px 2px rgba(21,35,43,.05), 0 2px 8px rgba(21,35,43,.04);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -42,7 +52,7 @@
     --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
     --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
     --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-    --code: #ff7b72; color-scheme: dark;
+    --code: #ff7b72; --code-soft: #3a1f1e; --elev: 0 1px 2px rgba(0,0,0,.35); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
@@ -50,7 +60,7 @@
   --line: #2a3a42; --accent: #6cc0b6; --accent-soft: #1b3936; --brass: #d9ab55; --brass-soft: #3a2f18;
   --ok: #74c487; --ok-soft: #1c3423; --warn: #e69a52; --warn-soft: #3b2a17; --bad: #ec8b85; --bad-soft: #3d2120;
   --info: #8cb8e3; --info-soft: #1d2d3e; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
-  --code: #ff7b72; color-scheme: dark;
+  --code: #ff7b72; --code-soft: #3a1f1e; --elev: 0 1px 2px rgba(0,0,0,.35); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
@@ -59,7 +69,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
 .mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
-header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px); border-bottom: 1px solid var(--line); }
 .top-inner { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 8px; flex-wrap: wrap; }
 .brand h1 { font-size: 21px; letter-spacing: -.01em; }
@@ -83,7 +93,7 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .section-head p { margin: 4px 0 0; color: var(--sub); font-size: 14px; max-width: 70ch; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); font-weight: 600; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--elev); }
 .grid { display: grid; gap: 14px; }
 .g-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .g-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
@@ -96,7 +106,8 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 
-.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 7px 12px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 13px; font-size: 14px; font-weight: 500; cursor: pointer; transition: transform .08s, background .15s; }
+.btn:active, .tap-row:active, .step-head:active, .prop-top:active { transform: scale(.98); }
 .btn:hover { border-color: var(--faint); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--sub); }
@@ -274,8 +285,9 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 @media (max-width: 760px) { .sch-side { grid-template-columns: 1fr; } }
 .sch-side h3 { font-size: 17px; }
 .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.codes li { font-size: 13.5px; line-height: 1.4; }
-.codes b { color: var(--code); font-family: var(--f-mono); font-size: 12.5px; font-weight: 500; display: block; }
+.codes li { font-size: 13.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.codes b, .code-pill { color: var(--code); background: var(--code-soft); font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow-wrap: anywhere; }
+.code-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .code-red { color: var(--code); font-weight: 600; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
@@ -293,6 +305,24 @@ details.rule { border-bottom: 1px solid var(--line); }
 details.rule:last-child { border-bottom: 0; }
 details.rule summary { padding: 11px 16px; cursor: pointer; font-weight: 500; list-style-position: outside; margin-left: 18px; padding-left: 4px; }
 details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: var(--sub); }
+.bnav { display: none; }
+.sch-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.zoom { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.zoom button { border: 0; background: none; padding: 6px 12px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--ink); min-width: 40px; }
+.zoom button + button { border-left: 1px solid var(--line); }
+.zoom .zl { font-size: 12px; font-family: var(--f-mono); color: var(--sub); padding: 6px 8px; min-width: 54px; text-align: center; }
+.sch-scroll { cursor: grab; }
+.sch-scroll.dragging { cursor: grabbing; user-select: none; }
+.sch-canvas .nd.sel rect { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent)); }
+@keyframes sheet-up { from { transform: translateY(28px); opacity: 0; } }
+@keyframes sheet-in { from { transform: translateX(28px); opacity: 0; } }
+.sch-sheet { animation: sheet-up .2s ease-out; }
+.msheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow); animation: sheet-up .2s ease-out;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 2px; }
+.msheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 8px; }
+.msheet a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 500; }
+.msheet a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+.msheet svg, .bnav svg { width: 22px; height: 22px; flex: none; }
 /* Phone layout: tighter spacing, compact header, schematic callout as a bottom sheet */
 .sch-sheet { display: none; }
 @media (max-width: 640px) {
@@ -320,15 +350,23 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
   .sch-canvas .legend { font-size: 11.5px; gap: 6px 10px; }
   .sch-sel { display: none; }
   .sch-side { padding: 12px; }
-  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; max-height: 46vh; overflow-y: auto;
-    background: var(--surface); border-top: 2px solid var(--accent); box-shadow: 0 -6px 24px rgba(10,18,22,.22);
-    padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
+  nav.tabs { display: none; }
+  .brand-row { padding-block: 8px; }
+  main { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
+    border-top: 1px solid var(--line); padding: 4px max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px)); }
+  .bnav a, .bnav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 7px; font: 600 10.5px var(--f-body); color: var(--faint); text-decoration: none; background: none; border: 0; cursor: pointer; position: relative; }
+  .bnav [aria-current="page"] { color: var(--accent); }
+  .bnav .badge { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--bad); color: #fff; font-size: 10px; border-radius: 99px; padding: 0 5px; line-height: 15px; }
+  .sch-sheet { display: flex; flex-direction: column; gap: 8px; position: fixed; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); z-index: 15; max-height: 50vh; overflow-y: auto; border-radius: 16px 16px 0 0;
+    background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -8px 28px rgba(10,18,22,.2);
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); }
   .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .sch-sheet h3 { font-size: 15.5px; font-family: var(--f-body); }
   .sch-sheet p { margin: 0; font-size: 13.5px; color: var(--sub); }
   .sch-sheet .codes { gap: 5px; }
   .sch-sheet .codes li { font-size: 13px; }
-  .sch-sheet .codes b { display: inline; margin-right: 6px; }
   .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .sch-sheet .btn { padding: 6px 10px; font-size: 13.5px; }
 }
@@ -342,7 +380,7 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
   .sch-canvas { padding: 8px; gap: 8px; }
   .sch-sel { display: none; }
   .sch-scroll.has-sheet svg { margin-right: min(46vw, 380px); }
-  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto;
+  .sch-sheet { display: flex; flex-direction: column; gap: 8px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto; animation-name: sheet-in;
     background: var(--surface); border-left: 2px solid var(--accent); box-shadow: -6px 0 24px rgba(10,18,22,.22);
     padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 14px; }
   .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -353,7 +391,7 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
   .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .sch-sheet .btn { padding: 6px 10px; font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* Standalone page base (the artifact viewer used to supply these) */
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; }
@@ -391,6 +429,7 @@ img { max-width: 100%; }
 <div id="gate"></div>
 <main id="view" hidden></main>
 <div id="drawer-root"></div>
+<nav class="bnav" id="bnav" aria-label="Main"></nav>
 
 <script src="firebase-config.js"></script>
 <script type="module" src="backend.js"></script>
@@ -548,9 +587,31 @@ const VIEWS_ADMIN = [["access", "Access & data"]];
 const VIEWS_BASE = [["overview", "Overview"], ["schematic", "Schematic"], ["review", "Review"], ["steps", "12 Steps"], ["timeline", "Timeline"], ["properties", "Properties"], ["decisions", "Decisions"], ["manual", "Family manual"], ["team", "Team"], ["activity", "Activity"]];
 let VIEWS = VIEWS_BASE;
 function curView() { const v = location.hash.slice(1); return VIEWS.some(x => x[0] === v) ? v : "overview"; }
+const ICONS = {
+  overview: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10", schematic: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+  steps: "M9 6h12M9 12h12M9 18h12M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5", review: "M12 3l10 18H2zM12 10v5M12 18v.5",
+  more: "M5 12h.01M12 12h.01M19 12h.01", timeline: "M12 3v18M7 7h5M12 12h5M7 17h5", properties: "M3 21V10l9-6 9 6v11M9 21v-6h6v6", decisions: "M9 18l-5-5 1.5-1.5L9 15l9.5-9.5L20 7z",
+  manual: "M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h11", team: "M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M2 20c0-3 3-5 6-5s6 2 6 5M16 15c3 0 6 2 6 5", activity: "M3 12h4l3-8 4 16 3-8h4", access: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" };
+function icon(name) { return sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: ICONS[name] || ICONS.more })); }
+function openMore() {
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const close = () => root.replaceChildren(); const cur = curView();
+  const list = VIEWS.filter(v => !["overview", "schematic", "steps", "review"].includes(v[0]));
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "msheet", role: "dialog", "aria-label": "More sections" }, h("div", { class: "grab" }),
+    list.map(([id, label]) => h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null, onclick: close }, icon(id), label))));
+}
+function renderBnav() {
+  const nav = document.getElementById("bnav"); if (!nav) return; nav.replaceChildren();
+  const cur = curView(); const main = ["overview", "schematic", "steps", "review"];
+  const labels = { overview: "Home", schematic: "Schematic", steps: "Steps", review: "Review" };
+  main.forEach(id => { const a = h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null }, icon(id), labels[id]);
+    if (id === "review") { const n = openIssues().filter(i => i.sev === "critical").length; if (n) a.append(h("span", { class: "badge", text: n })); }
+    nav.append(a); });
+  nav.append(h("button", { type: "button", "aria-current": main.includes(cur) ? null : "page", onclick: openMore }, icon("more"), "More"));
+}
 function renderChrome() {
   if (!S.ready) return;
-  const tabs = document.getElementById("tabs"); tabs.replaceChildren();
+  const tabs = document.getElementById("tabs"); tabs.replaceChildren(); renderBnav();
   const cur = curView();
   const openDec = DECISIONS.filter(d => !st(d.id).decision || st(d.id).decision === "open").length;
   VIEWS.forEach(([id, label]) => {
@@ -641,8 +702,10 @@ function vSchematic(root) {
   svg.append(sv("defs", null, sv("marker", { id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "currentColor" }))));
   // internal edges (not clickable)
   const plain = [[[150, 278], [110, 342], true], [[230, 278], [300, 342], false], [[578, 264], [578, 306], false]];
+  [[64, 312, "inside"], [276, 312, "owns · §2042"], [586, 290, "remainder · §664(d)"]].forEach(([x, y, t]) => { const [a, b] = t.split(" · ");
+    svg.append(sv("text", { class: "el", x, y, style: dimmed(x < 400 ? "n-snt" : "n-fdn") ? "opacity:.18" : null }, a, b ? sv("tspan", { class: "cd", dx: 4 }, b) : null)); });
   plain.forEach(p => svg.append(sv("line", { class: "ed" + (p[2] ? " dash" : ""), x1: p[0][0], y1: p[0][1], x2: p[1][0], y2: p[1][1], "marker-end": "url(#arr)", style: "color:var(--ink)" + (dimmed(p[0][0] < 400 ? "n-snt" : "n-fdn") ? ";opacity:.18" : "") })));
-  svg.append(sv("line", { class: "ed", x1: 965, y1: 258, x2: 965, y2: 412, style: hi && !hi.includes("n-vsg") ? "opacity:.18" : null }));
+  svg.append(sv("line", { class: "ed", x1: 965, y1: 258, x2: 965, y2: 448, style: hi && !hi.includes("n-vsg") ? "opacity:.18" : null }));
   SCH_EDGES.forEach(e => {
     const g = sv("g", { class: "eg" + (dimmed(e.id) ? " dim" : ""), tabindex: 0, role: "button", "aria-label": e.label });
     g.append(sv("polyline", { class: "ed" + (e.teal ? " teal" : "") + (e.dash ? " dash" : ""), points: e.pts.map(p => p.join(",")).join(" "), "marker-end": "url(#arr)", style: "color:" + (e.teal ? "var(--accent)" : "var(--ink)") }));
@@ -670,12 +733,30 @@ function vSchematic(root) {
     svg.append(g);
   });
   const sel0 = schItem(S.sch.sel) || SCH_NODES[1];
+  const phone = innerWidth <= 640 || innerHeight <= 520, base = phone ? 760 : 0;
+  if (S.sch.z == null) S.sch.z = 1;
+  const z = S.sch.z;
+  if (base) svg.style.minWidth = Math.round(base * z) + "px"; svg.style.width = Math.round(100 * z) + "%";
   const scroller = h("div", { class: "sch-scroll" }, svg);
   scroller.addEventListener("scroll", () => { S.sch.sx = scroller.scrollLeft; });
-  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), sel0.code ? h("span", { class: "cd", text: sel0.code }) : null,
+  // drag to pan with a mouse (touch already scrolls)
+  let drag = null;
+  scroller.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button !== 0) return; drag = { x: e.clientX, sl: scroller.scrollLeft, moved: false }; });
+  scroller.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) { drag.moved = true; scroller.classList.add("dragging"); } if (drag.moved) scroller.scrollLeft = drag.sl - dx; });
+  const endDrag = () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; scroller.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => scroller.removeEventListener("click", stop, { capture: true }), 0); } drag = null; scroller.classList.remove("dragging"); };
+  scroller.addEventListener("pointerup", endDrag); scroller.addEventListener("pointerleave", endDrag);
+  const zoomTo = nz => { const sc = document.querySelector(".sch-scroll"); if (sc) S.sch.ratio = (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth; S.sch.z = Math.max(0.3, Math.min(2.5, nz)); render(); };
+  const fitZ = () => { const w = (document.querySelector(".sch-scroll") || {}).clientWidth || innerWidth; return base ? w / base : 1; };
+  const zoomBar = h("div", { class: "sch-tools" }, h("span", { class: "note", text: phone ? "Drag sideways to move. Tap a box for its codes." : "Click a box or arrow for its codes. Drag to move when zoomed." }),
+    h("div", { class: "zoom", role: "group", "aria-label": "Zoom" },
+      h("button", { type: "button", "aria-label": "Zoom out", text: "−", onclick: () => zoomTo(z / 1.25) }),
+      h("span", { class: "zl", text: Math.round(z * 100) + "%" }),
+      h("button", { type: "button", "aria-label": "Zoom in", text: "+", onclick: () => zoomTo(z * 1.25) }),
+      h("button", { type: "button", style: "font-size:12.5px", text: "Fit", onclick: () => zoomTo(fitZ()) })));
+  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), h("span", { class: "code-pills" }, sel0.codes.map(c => h("span", { class: "code-pill", text: c[0] }))),
     h("span", { style: "flex:1 1 260px;min-width:0;color:var(--sub)", text: sel0.desc }),
     h("button", { class: "linkish", type: "button", text: "Full details ↓", onclick: () => { const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } }));
-  const canvas = h("div", { class: "panel sch-canvas" }, scroller, selBar,
+  const canvas = h("div", { class: "panel sch-canvas" }, zoomBar, scroller, selBar,
     h("div", { class: "legend" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
       h("span", null, h("i", { style: "background:var(--bad)" }), "Open findings"), h("span", { class: "code-red", text: "Red = IRC and regulation references, for counsel to confirm" })));
   // side panel
@@ -693,12 +774,15 @@ function vSchematic(root) {
     right.append(ul); }
   right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
   root.append(h("div", { class: "sch-wrap" }, canvas, side));
-  if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
+  if (S.sch.ratio != null) { scroller.scrollLeft = S.sch.ratio * scroller.scrollWidth - scroller.clientWidth / 2; S.sch.sx = scroller.scrollLeft; S.sch.ratio = null; }
+  else if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
   if (S.sch.sheet) {
     const closeSheet = () => { S.sch.sheet = false; render(); };
     const sheet = h("div", { class: "sch-sheet", role: "region", "aria-label": "Selected piece", "aria-live": "polite" },
       h("div", { class: "sh-top" }, h("h3", { text: it.title || it.label }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", style: "padding:2px 8px", onclick: closeSheet, text: "✕" })),
+      h("div", { class: "code-pills" }, it.codes.map(c => h("span", { class: "code-pill", text: c[0] }))),
       h("p", { text: it.desc }),
+      h("div", { class: "eyebrow", text: "What each code means" }),
       h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))),
       h("div", { class: "sh-actions" },
         h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
@@ -1098,9 +1182,10 @@ function gate(...kids) {
   const g = document.getElementById("gate"); g.replaceChildren(h("div", { class: "gate-card panel" }, ...kids)); g.hidden = false;
   document.getElementById("view").hidden = true; document.getElementById("tabs").replaceChildren();
   document.getElementById("sync").hidden = true; document.getElementById("me").replaceChildren();
+  const bn = document.getElementById("bnav"); if (bn) bn.hidden = true;
   const f = g.querySelector("input"); if (f) setTimeout(() => f.focus(), 0);
 }
-function ungate() { const g = document.getElementById("gate"); g.hidden = true; g.replaceChildren(); document.getElementById("view").hidden = false; document.getElementById("sync").hidden = false; }
+function ungate() { const g = document.getElementById("gate"); g.hidden = true; g.replaceChildren(); document.getElementById("view").hidden = false; document.getElementById("sync").hidden = false; const bn = document.getElementById("bnav"); if (bn) bn.hidden = false; }
 function backendReady() {
   return new Promise(res => {
     if (window.TrustBackend) return res(window.TrustBackend);
