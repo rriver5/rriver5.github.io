@@ -241,7 +241,11 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .sch-wrap { display: flex; flex-direction: column; gap: 16px; }
 .seg.scroll { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg.scroll button { white-space: nowrap; flex: none; }
-.sch-canvas { overflow-x: auto; padding: 12px; }
+.sch-canvas { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sch-scroll { overflow-x: auto; }
+.sch-sel { display: flex; gap: 8px 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 12px; border-radius: 6px; background: var(--accent-soft); font-size: 14px; }
+.sch-sel b { font-weight: 600; }
+.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-mono); font-size: 12.5px; }
 .sch-canvas svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--f-body); }
 .sch-canvas .fr { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .sch-canvas .fr-l { fill: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
@@ -588,8 +592,14 @@ function vSchematic(root) {
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = n.id; render(); } });
     svg.append(g);
   });
-  const canvas = h("div", { class: "panel sch-canvas" }, svg,
-    h("div", { class: "legend", style: "margin-top:10px" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
+  const sel0 = schItem(S.sch.sel) || SCH_NODES[1];
+  const scroller = h("div", { class: "sch-scroll" }, svg);
+  scroller.addEventListener("scroll", () => { S.sch.sx = scroller.scrollLeft; });
+  const selBar = h("div", { class: "sch-sel", "aria-live": "polite" }, h("b", { text: sel0.title || sel0.label }), sel0.code ? h("span", { class: "cd", text: sel0.code }) : null,
+    h("span", { style: "flex:1 1 260px;min-width:0;color:var(--sub)", text: sel0.desc }),
+    h("button", { class: "linkish", type: "button", text: "Full details ↓", onclick: () => { const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); } }));
+  const canvas = h("div", { class: "panel sch-canvas" }, scroller, selBar,
+    h("div", { class: "legend" }, h("span", null, h("i", { style: "background:var(--ok)" }), "Step done"), h("span", null, h("i", { style: "background:var(--info)" }), "In progress"), h("span", null, h("i", { style: "background:var(--faint)" }), "Not started"),
       h("span", null, h("i", { style: "background:var(--bad)" }), "Open findings"), h("span", { class: "code-red", text: "Red = IRC and regulation references, for counsel to confirm" })));
   // side panel
   const it = schItem(S.sch.sel) || SCH_NODES[1];
@@ -597,7 +607,7 @@ function vSchematic(root) {
     h("p", { style: "margin:0;font-size:14px;color:var(--sub)", text: it.desc }),
     h("div", { class: "eyebrow", text: "Tax code" }), h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))));
   const right = h("div");
-  const side = h("aside", { class: "panel sch-side", "aria-live": "polite" }, left, right);
+  const side = h("aside", { class: "panel sch-side", id: "sch-detail", style: "scroll-margin-top:130px" }, left, right);
   const links = it.links.map(resolveLink).filter(Boolean);
   if (links.length) { right.append(h("div", { class: "eyebrow", text: "In the tracker" }));
     const ul = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
@@ -606,6 +616,7 @@ function vSchematic(root) {
     right.append(ul); }
   right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
   root.append(h("div", { class: "sch-wrap" }, canvas, side));
+  if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
 }
 
 function vOverview(root) {
