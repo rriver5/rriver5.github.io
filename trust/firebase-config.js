@@ -7,3 +7,6 @@ window.TRUST_FIREBASE_CONFIG = {
   projectId: "trust-tracker-222f9",
   appId: "1:64016411366:web:c7d007b193782bcb442927",
 };
+
+// Name shown on the join screen and in the header before sign-in.
+window.TRUST_APP_NAME = "Kenney Dynasty Trust";
