@@ -319,6 +319,27 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
   .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .sch-sheet .btn { padding: 6px 10px; font-size: 13.5px; }
 }
+/* Phone in landscape (short and wide): callout as a panel on the right, header scrolls away */
+@media (max-height: 520px) and (min-width: 641px) {
+  header.top { position: static; }
+  main { gap: 12px; padding-block: 10px 24px; }
+  .brand-row { padding-block: 6px 2px; }
+  .brand h1 { font-size: 17px; }
+  .brand p, .sch-lede { display: none; }
+  .sch-canvas { padding: 8px; gap: 8px; }
+  .sch-sel { display: none; }
+  .sch-scroll.has-sheet svg { margin-right: min(46vw, 380px); }
+  .sch-sheet { display: flex; flex-direction: column; gap: 6px; position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: min(42vw, 360px); overflow-y: auto;
+    background: var(--surface); border-left: 2px solid var(--accent); box-shadow: -6px 0 24px rgba(10,18,22,.22);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 14px; }
+  .sch-sheet .sh-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .sch-sheet h3 { font-size: 15px; font-family: var(--f-body); }
+  .sch-sheet p { margin: 0; font-size: 13px; color: var(--sub); }
+  .sch-sheet .codes { gap: 5px; }
+  .sch-sheet .codes li { font-size: 12.5px; }
+  .sch-sheet .sh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sch-sheet .btn { padding: 6px 10px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Standalone page base (the artifact viewer used to supply these) */
 html { -webkit-text-size-adjust: 100%; }
@@ -665,12 +686,16 @@ function vSchematic(root) {
       h("div", { class: "sh-actions" },
         h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
         h("button", { class: "btn primary", type: "button", text: "Comment", onclick: () => openDrawer(it.id) })));
-    root.append(sheet);
+    root.append(sheet); scroller.classList.add("has-sheet");
     // keep the clicked shape visible above the sheet
     requestAnimationFrame(() => { if (getComputedStyle(sheet).display === "none") return;
       const el = svg.querySelector(".nd.sel"); if (!el) return;
-      const r = el.getBoundingClientRect(), limit = innerHeight - sheet.offsetHeight - 12;
-      if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); });
+      let r = el.getBoundingClientRect(); const sr = sheet.getBoundingClientRect();
+      if (sr.height >= innerHeight * 0.9) {   // side panel (landscape)
+        const limitX = sr.left - 12;
+        if (r.right > limitX) { scroller.scrollLeft += r.right - limitX; S.sch.sx = scroller.scrollLeft; }
+        if (r.top < 8) window.scrollBy(0, r.top - 8); else if (r.bottom > innerHeight - 8) window.scrollBy(0, r.bottom - innerHeight + 8);
+      } else { const limit = innerHeight - sr.height - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
   }
 }
 
