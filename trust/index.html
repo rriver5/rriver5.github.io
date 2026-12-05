@@ -308,6 +308,10 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .tap-row:last-child { border-bottom: 0; }
 .tap-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
 .tap-row .q { font-weight: 500; min-width: 0; }
+.grp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; padding: 4px 0; }
+.grp-head h3 { font-size: 16px; }
+.grp-head .chev { margin: 0 6px 4px; }
+.grp.open .grp-head .chev { transform: rotate(45deg); }
 .tap-row .ans { font-size: 13.5px; color: var(--sub); border-left: 3px solid var(--accent); padding-left: 8px; margin-top: 4px; }
 details.rule { border-bottom: 1px solid var(--line); }
 details.rule:last-child { border-bottom: 0; }
@@ -327,6 +331,8 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
 .sch-sheet { animation: sheet-up .2s ease-out; }
 .msheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 22; background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: var(--shadow); animation: sheet-up .2s ease-out;
   padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 2px; }
+.msheet.info { margin: 0 auto; max-width: 560px; gap: 10px; max-height: 80vh; overflow-y: auto; }
+.msheet.info p { margin: 0; color: var(--sub); font-size: 15px; }
 .msheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 8px; }
 .msheet a { display: flex; align-items: center; gap: 12px; padding: 12px 8px; border-radius: 10px; color: var(--ink); text-decoration: none; font-size: 16px; font-weight: 500; }
 .msheet a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
@@ -357,7 +363,7 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
   .sch-canvas svg { min-width: 760px; }
   .sch-canvas .legend { font-size: 11.5px; gap: 6px 10px; }
   .sch-sel { display: none; }
-  .sch-side { padding: 12px; }
+  .sch-side { display: none; }
   nav.tabs { display: none; }
   .brand-row { padding-block: 8px; }
   .grab { display: block; }
@@ -541,6 +547,18 @@ function moreText(short, long) {
   btn.addEventListener("click", () => { const o = extra.hidden; extra.hidden = !o; btn.textContent = o ? "Less" : "More"; btn.setAttribute("aria-expanded", String(o)); });
   return h("div", { class: "more" }, p, extra, btn);
 }
+function openSheet(title, ...kids) {
+  const root = document.getElementById("drawer-root"); root.replaceChildren();
+  const close = () => root.replaceChildren();
+  root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "msheet info", role: "dialog", "aria-label": title }, h("div", { class: "grab" }),
+    h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, h("h3", { style: "font-size:17px", text: title }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", onclick: close, text: "✕" })), ...kids));
+}
+function group(key, id, defOpen, title, sub, panel) {
+  const set = S[key] || (S[key] = new Set(defOpen ? [id] : [])); const isOpen = set.has(id);
+  return h("div", { class: "phase grp" + (isOpen ? " open" : "") },
+    tapKey(h("div", { class: "grp-head", "aria-expanded": String(isOpen) }, h("div", { style: "display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-width:0" }, h("h3", { text: title }), sub ? h("span", { class: "range", text: sub }) : null), h("span", { class: "chev" })), () => toggleSet(key, id)),
+    isOpen ? panel : null);
+}
 function toggleSet(key, id) { const set = S[key] || (S[key] = new Set()); set.has(id) ? set.delete(id) : set.add(id); render(); }
 function tapKey(el, fn) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.addEventListener("click", fn); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(e); } }); return el; }
 function toast(msg, action) {
@@ -668,7 +686,8 @@ function vReview(root) {
         h("div", { class: "q", text: i.title }),
         h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(i.id), h("span", { class: "chip " + (closed ? "done" : s === "working" ? "progress" : SEV[k][1]), text: closed || s === "working" ? lab : "Open" }))), () => openDrawer(i.id)));
     });
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: SEV[k][0] + " · " + open + " open" }), h("span", { class: "range", text: k === "critical" ? "Fix before Dec 4 and Dec 11" : k === "high" ? "Fix before the gift" : "Fix before filing" })), panel));
+    if (!S.revGroups) S.revGroups = new Set(["critical"]);
+    root.append(group("revGroups", k, false, SEV[k][0] + " · " + open + " open", k === "critical" ? "Fix before Dec 11" : k === "high" ? "Fix before the gift" : "Fix before filing", panel));
   });
 }
 
@@ -703,7 +722,7 @@ function vSchematic(root) {
   if (!S.sch) S.sch = { view: "all", codes: true, sel: "n-trust" };
   const view = SCH_VIEWS.find(v => v[0] === S.sch.view);
   root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "Schematic" }), h("h2", { text: "How it all fits together" }),
-    h("p", { class: "sch-lede" }, "Click any box or arrow to see what it does, the code sections in ", h("span", { class: "code-red", text: "red" }), ", and the steps, properties and findings tied to it. Status dots follow the tracker live."))));
+    h("p", { class: "sch-lede" }, "Tap any box to see what it does and its ", h("span", { class: "code-red", text: "tax codes" }), "."))));
   const seg = h("div", { class: "seg scroll", role: "group", "aria-label": "Highlight" }, SCH_VIEWS.map(v => h("button", { "aria-pressed": S.sch.view === v[0] ? "true" : "false", text: v[1], onclick: () => { S.sch.view = v[0]; render(); } })));
   const tog = h("label", { style: "display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer" },
     h("input", { type: "checkbox", id: "sch-codes", checked: S.sch.codes, onchange: e => { S.sch.codes = e.target.checked; render(); } }), "Show tax codes");
@@ -803,7 +822,7 @@ function vSchematic(root) {
       h("div", { class: "eyebrow", text: "Tax code" }),
       h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))),
       h("div", { class: "sh-actions" },
-        h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
+        links.length ? h("button", { class: "btn", type: "button", text: "Related items (" + links.length + ")", onclick: () => openSheet(it.title || it.label, h("div", { class: "panel" }, links.map(l => { const [cls, lab] = linkStatus(l); return tapKey(h("div", { class: "tap-row" }, h("div", { class: "q", text: entTitle(l) }), lab ? h("span", { class: "chip " + cls, text: lab }) : null), () => openDrawer(l)); }))) }) : null,
         h("button", { class: "btn primary", type: "button", text: "Comment", onclick: () => openDrawer(it.id) })));
     root.append(sheet); scroller.classList.add("has-sheet");
     root.style.paddingBottom = (innerWidth <= 640 ? "60vh" : "");
@@ -831,11 +850,11 @@ function vOverview(root) {
       moreText(META.purpose || "", META.purposeMore))));
 
   const stats = h("div", { class: "grid g-4" });
-  const stat = (v, l, pct) => h("div", { class: "panel stat" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
-  stats.append(stat(done + " / " + all.length, "Tasks done", all.length ? Math.round(done / all.length * 100) : 0),
-    stat(stepsDone + " / 12", "Steps done", Math.round(stepsDone / 12 * 100)),
-    stat(decs + " / " + DECISIONS.length, "Decisions made", Math.round(decs / DECISIONS.length * 100)),
-    stat(pDone + " / " + propChecks.length, "Property checks", Math.round(pDone / propChecks.length * 100)));
+  const stat = (v, l, pct, href) => h("a", { class: "panel stat", href, style: "text-decoration:none;color:inherit" }, h("div", { class: "v", text: v }), h("div", { class: "l", text: l }), pct != null ? h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })) : null);
+  stats.append(stat(done + " / " + all.length, "Tasks done", all.length ? Math.round(done / all.length * 100) : 0, "#steps"),
+    stat(stepsDone + " / 12", "Steps done", Math.round(stepsDone / 12 * 100), "#steps"),
+    stat(decs + " / " + DECISIONS.length, "Decisions made", Math.round(decs / DECISIONS.length * 100), "#decisions"),
+    stat(pDone + " / " + propChecks.length, "Property checks", Math.round(pDone / propChecks.length * 100), "#properties"));
   const crit = openIssues().filter(i => i.sev === "critical");
   if (crit.length) root.append(h("a", { href: "#review", class: "banner", style: "text-decoration:none;display:block;background:var(--bad-soft);border-color:transparent" },
     h("b", { text: crit.length + " critical " + (crit.length === 1 ? "problem" : "problems") + " to fix" }), "  →"));
@@ -845,34 +864,34 @@ function vOverview(root) {
   // Next up
   const upcoming = STEPS.filter(s => stepStatus(s) !== "done").map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
     .concat(S.items.filter(i => i.due && !isDone(i.id)).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: i.owner || "", status: "" })))
-    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
-  const next = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Next deadlines" }), h("a", { class: "linkish", href: "#timeline", text: "Timeline →" })));
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  const next = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Coming up" }), h("a", { class: "linkish", href: "#timeline", text: "All dates →" })));
   if (!upcoming.length) next.append(h("div", { class: "empty", text: "Everything is checked off." }));
   upcoming.forEach(u => {
     const overdue = u.date < todayISO();
     next.append(h("div", { class: "row", style: "cursor:pointer", onclick: () => openDrawer(u.id) },
-      h("div", { style: "min-width:0" }, h("div", { class: "rt", text: u.title }), h("div", { class: "rs", text: u.sub })),
+      h("div", { style: "min-width:0" }, h("div", { class: "rt", text: u.title })),
       h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" }, h("span", { class: "mono", style: "font-size:13px;white-space:nowrap", text: u.label }), statusChip(u.status || "notstarted", overdue))));
   });
   // Phases
-  const ph = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Progress by phase" }), h("a", { class: "linkish", href: "#steps", text: "All steps →" })));
+  const ph = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Progress" }), h("a", { class: "linkish", href: "#steps", text: "All steps →" })));
   PHASES.forEach(p => {
     const ss = STEPS.filter(s => s.phase === p.id); const ids = ss.flatMap(stepTasks); const d = ids.filter(isDone).length;
     const pct = ids.length ? Math.round(d / ids.length * 100) : 0;
-    ph.append(h("div", { style: "padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px" },
+    ph.append(h("a", { href: "#steps", style: "padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none" },
       h("div", { style: "display:flex;justify-content:space-between;gap:8px" }, h("b", { style: "font-weight:600", text: p.name }), h("span", { class: "mono", style: "font-size:13px;color:var(--sub)", text: d + "/" + ids.length + " · " + pct + "%" })),
-      h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" })),
-      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ss.map(s => h("button", { class: "chip " + stepStatus(s), style: "border:0;cursor:pointer", title: s.title, onclick: () => openDrawer(s.id), text: s.n + " " + (STATUS_LABEL[stepStatus(s)] || "") })))));
+      h("div", { class: "bar" }, h("span", { style: "width:" + pct + "%" }))));
   });
   cols.append(next, ph);
   root.append(cols);
 
   const nums = h("div", { class: "grid g-4" });
-  KEY_NUMBERS.forEach(k => nums.append(h("div", { class: "panel stat" }, h("div", { class: "v", style: "font-size:20px", text: k[0] }), h("div", { class: "l", style: "color:var(--ink);font-weight:500", text: k[1] }), h("div", { class: "note", text: k[2] }))));
-  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "The numbers" }), h("p", { text: META.numbersNote || "" }))), nums);
+  KEY_NUMBERS.forEach(k => nums.append(tapKey(h("div", { class: "panel stat", style: "cursor:pointer" }, h("div", { class: "v", style: "font-size:20px", text: k[0] }), h("div", { class: "l", style: "color:var(--ink);font-weight:500", text: k[1] })),
+    () => openSheet(k[1], h("p", { style: "font-size:28px;font-weight:700;color:var(--ink)", text: k[0] }), h("p", { text: k[2] }), h("p", { text: META.numbersNote || "" })))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("div", { class: "eyebrow", text: "The numbers" }), h("p", { text: "Tap one for details." }))), nums);
 
   const recent = h("div", { class: "panel" }, h("div", { class: "row" }, h("div", { class: "rt", text: "Recent activity" }), h("a", { class: "linkish", href: "#activity", text: "All activity →" })));
-  actRows(recent, S.activity.slice(0, 6));
+  actRows(recent, S.activity.slice(0, 4));
   root.append(recent);
 }
 
@@ -885,7 +904,7 @@ function actRows(panel, list) {
 function matches(text) { return !S.q || text.toLowerCase().includes(S.q.toLowerCase()); }
 function vSteps(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "The 12 steps" }),
-    h("p", { text: "Tap a step to see its tasks. Tick a box when a task is done." }))));
+    h("p", { text: "Tap a step to see its tasks." }))));
   const search = h("input", { type: "text", id: "step-search", placeholder: "Search tasks", value: S.q, "aria-label": "Search tasks",
     oninput: e => { S.q = e.target.value; const pos = e.target.selectionStart; render(); const el = document.getElementById("step-search"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } });
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Filter" }, [["all", "All"], ["open", "Open"], ["done", "Done"]].map(([k, l]) =>
@@ -905,7 +924,7 @@ function vSteps(root) {
         h("div", { class: "step-side" }, statusChip(status, overdue), h("span", { class: "mono note", text: prog.d + "/" + prog.n }), cmtChip(s.id), h("span", { class: "chev" }))), () => toggleSet("openSteps", s.id)));
       if (!isOpen) { box.append(card); return; }
       const body = h("div", { class: "step-body" }, h("p", { class: "step-what", text: s.what }),
-        h("div", null, h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "Owner, date, cost and comments →", onclick: () => openDrawer(s.id) })));
+        h("div", null, h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "Details and comments →", onclick: () => openDrawer(s.id) })));
       if (s.tasksLabel) body.append(h("div", { class: "eyebrow", text: s.tasksLabel }));
       const ul = h("ul", { class: "tasks" });
       const rows = s.tasks.map(t => ({ id: t.id, title: t.title, who: t.who })).concat(customFor(s.id).map(i => ({ id: i.id, title: i.title, who: i.owner || "", custom: true, due: i.due })));
@@ -942,6 +961,11 @@ function taskRow(t) {
     h("div", { class: "t-side" }, t.custom ? h("span", { class: "chip", text: "Added" }) : null, cmtChip(t.id)));
 }
 function addTaskForm(section) {
+  const wrap = h("div");
+  const open = h("button", { class: "linkish", type: "button", style: "font-size:13.5px", text: "+ Add a task", onclick: () => { wrap.replaceChildren(addTaskFormFull(section)); const i = wrap.querySelector("input"); if (i) i.focus(); } });
+  wrap.append(open); return wrap;
+}
+function addTaskFormFull(section) {
   const inp = h("input", { type: "text", id: "add-" + section, placeholder: "Add a task", "aria-label": "New task" });
   const own = h("input", { type: "text", id: "add-own-" + section, placeholder: "Owner", "aria-label": "Owner", style: "flex:0 1 140px;min-width:0" });
   const due = h("input", { type: "date", id: "add-due-" + section, "aria-label": "Due date", style: "flex:0 1 150px;min-width:0" });
@@ -953,8 +977,8 @@ function addTaskForm(section) {
 
 function vTimeline(root) {
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Timeline" }),
-    h("p", { text: "Every date in order. Tap one to open it." }))));
-  const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: stepOwner(s), status: stepStatus(s) }))
+    h("p", { text: "Tap a date for details." }))));
+  const ev = STEPS.map(s => ({ id: s.id, date: stepDue(s), label: stepDueLabel(s), title: "Step " + s.n + " · " + s.title, sub: "", status: stepStatus(s) }))
     .concat(MILESTONES.map(m => ({ id: m.id, date: m.date, label: fmtDate(m.date), title: m.title, sub: m.sub, milestone: true, status: isDone(m.id) ? "done" : "" })))
     .concat(S.items.filter(i => i.due).map(i => ({ id: i.id, date: i.due, label: fmtDate(i.due), title: i.title, sub: [i.owner, i.section !== "general" && ENT[i.section] ? ENT[i.section].title : null].filter(Boolean).join(" · "), status: isDone(i.id) ? "done" : "" })))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.milestone ? -1 : 1));
@@ -1014,7 +1038,9 @@ function vDecisions(root) {
         h("div", { style: "min-width:0" }, h("div", { class: "q", text: d.q }), s.answer ? h("div", { class: "ans", text: s.answer }) : null),
         h("div", { style: "display:flex;gap:6px;align-items:center;flex:none" }, cmtChip(d.id), h("span", { class: "chip " + (status === "open" ? "" : status), text: status === "decided" ? "Decided" : status === "deferred" ? "Later" : "Open" }))), () => openDrawer(d.id)));
     });
-    root.append(h("div", { class: "phase" }, h("div", { class: "phase-head" }, h("h3", { text: g.name })), panel));
+    if (!S.decGroups) S.decGroups = new Set([DEC_GROUPS[0] && DEC_GROUPS[0].id]);
+    const n = DECISIONS.filter(d => d.group === g.id), nOpen = n.filter(d => (st(d.id).decision || "open") === "open").length;
+    root.append(group("decGroups", g.id, false, g.name, nOpen + " of " + n.length + " open", panel));
   });
 }
 
@@ -1038,13 +1064,17 @@ function vManual(root) {
 }
 
 function vTeam(root) {
-  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Who does what, and how much each still has open." }))));
+  root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Who's who" }), h("p", { text: "Tap a person to see their open tasks." }))));
   const panel = h("div", { class: "panel" });
   const keys = META.teamKeys || {};
-  const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "" })));
+  const allTasks = STEPS.flatMap(s => s.tasks.map(t => ({ id: t.id, who: t.who, title: t.title, step: s.n }))).concat(S.items.map(i => ({ id: i.id, who: i.owner || "", title: i.title, step: "" })));
   TEAM.forEach(([n, role]) => {
-    const ks = keys[n] || [n]; const open = allTasks.filter(t => !isDone(t.id) && ks.some(k => t.who.includes(k))).length;
-    panel.append(h("div", { class: "row" }, h("div", null, h("div", { class: "rt", text: n }), h("div", { class: "rs", text: role })), h("span", { class: "chip", text: open + " open" })));
+    const ks = keys[n] || [n]; const mine = allTasks.filter(t => !isDone(t.id) && ks.some(k => t.who.includes(k)));
+    panel.append(tapKey(h("div", { class: "tap-row" }, h("div", { style: "min-width:0" }, h("div", { class: "q", text: n }), h("div", { class: "rs", text: role })),
+      h("span", { class: "chip" + (mine.length ? "" : " done"), text: mine.length ? mine.length + " open" : "Clear" })),
+      () => openSheet(n, h("p", { text: role }),
+        mine.length ? h("div", { class: "panel" }, mine.slice(0, 40).map(t => tapKey(h("div", { class: "tap-row" }, h("div", { class: "q", text: t.title }), t.step ? h("span", { class: "chip", text: "Step " + t.step }) : null), () => openDrawer(t.id))))
+          : h("p", { text: "Nothing open." }))));
   });
   root.append(panel);
 }
@@ -1095,7 +1125,8 @@ function buildDrawerInfo(id) {
   document.getElementById("d-title").textContent = ent.kind === "step" ? ent.ref.title : ent.title;
   if (ent.kind === "step") { const s = ent.ref; kind.textContent = "Step " + s.n + " of 12 · " + PHASES.find(p => p.id === s.phase).name;
     info.append(h("p", { text: s.what }), h("p", null, h("b", { text: "Why: " }), s.does), h("div", { class: "gate" }, h("b", { text: "Before the next step: " }), s.gate)); }
-  if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Owner: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }), h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
+  if (ent.kind === "task") { kind.textContent = "Task · Step " + ent.parent.n; info.append(h("p", { text: (ent.ref.who ? "Who: " + ent.ref.who + " · " : "") + "Part of " + ent.parent.title }),
+    ent.ref.legal ? h("p", { class: "note" }, h("b", { text: "Lawyer's wording: " }), ent.ref.legal) : null, h("button", { class: "linkish", onclick: () => openDrawer(ent.parent.id), text: "Open Step " + ent.parent.n + " →" })); }
   if (ent.kind === "prop") { const p = ent.ref; kind.textContent = "Property"; info.append(h("p", { text: p.addr }), h("p", null, h("b", { text: "From the plan: " }), p.value + (p.appraised ? " (appraised)" : " (estimate)") + " · " + p.owner + " → " + p.dest)); }
   if (ent.kind === "pcheck") { kind.textContent = "Property check"; info.append(h("button", { class: "linkish", onclick: () => openDrawer("p-" + ent.parent.id), text: "Open " + ent.parent.name + " →" })); }
   if (ent.kind === "decision") { kind.textContent = "Decision"; info.append(h("p", { text: ent.ref.ctx })); }
@@ -1135,13 +1166,13 @@ function buildDrawerControls(id) {
     const due = h("input", { type: "date", id: "f-due", "data-key": "due", disabled: S.readOnly });
     due.addEventListener("change", () => setState(id, { due: due.value }, "changed the target date of"));
     f.append(...field("Status", sel), ...textField(id, "owner", "Owner", ent.ref.owner, "the owner"), ...field("Target date", due), ...textField(id, "cost", "Est. cost", "e.g. $8,500", "the cost estimate"));
-    c.append(h("div", { class: "eyebrow", text: "Action register" }), f, h("div", { class: "note", text: "Plan target: " + ent.ref.dueLabel + ". Leave status on Auto to follow the task checkboxes." }));
+    c.append(h("div", { class: "eyebrow", text: "Action register" }), f, h("div", { class: "note", text: "Plan target: " + ent.ref.dueLabel + ". Auto follows the checkboxes." }));
     const ul = h("ul", { class: "tasks", id: "d-tasks" }); c.append(h("div", { class: "eyebrow", text: "Tasks" }), ul);
     return;
   }
   if (ent.kind === "prop") {
     f.append(...textField(id, "value", "Value", ent.ref.value, "the value"), ...textField(id, "owner", "Legal owner", ent.ref.owner, "the legal owner"), ...textField(id, "dest", "Destination", ent.ref.dest, "the destination"), ...textField(id, "open", "Open item", ent.ref.open, "the open item"));
-    c.append(h("div", { class: "eyebrow", text: "Register entry" }), f, h("div", { class: "note", text: "Leave a field empty to show the plan's value." }), h("div", { class: "eyebrow", text: "Checks" }), h("div", { class: "checks", id: "d-checks" }));
+    c.append(h("div", { class: "eyebrow", text: "Register entry" }), f, h("div", { class: "note", text: "Leave blank to keep the plan's value." }), h("div", { class: "eyebrow", text: "Checks" }), h("div", { class: "checks", id: "d-checks" }));
     return;
   }
   if (ent.kind === "decision") {
@@ -1244,8 +1275,8 @@ function joinScreen(msg) {
     if (!role) { status.textContent = "That code didn't work. Check it with the person who invited you; codes can be replaced."; return; }
     clearUrlCode(); startSession(S.user);
   } }, h("label", { for: "join-name", class: "note", text: "Your name" }), name, h("label", { for: "join-code", class: "note", text: "Invite code" }), code, go);
-  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Your invite link already holds the code. Enter your name to join." : "Enter your name and the invite code you were given. No account or password needed." }),
-    form, status, h("p", { class: "note", text: "This device remembers you. On another device or browser, open the invite link again." }));
+  gate(h("h2", { text: "Join the tracker" }), h("p", { text: pre ? "Enter your name to join." : "Enter your name and invite code. No password needed." }),
+    form, status, h("p", { class: "note", text: "This phone will remember you." }));
   if (pre) setTimeout(() => name.focus(), 0);
 }
 async function tryJoin(name, code) {
@@ -1339,9 +1370,9 @@ function vAccess(root) {
   if (S.role !== "admin") { root.append(h("div", { class: "empty", text: "Only admins can manage access." })); return; }
   const codes = S.codes || {};
   root.append(h("div", { class: "section-head" }, h("div", null, h("h2", { text: "Access & data" }),
-    h("p", { text: "Anyone with an invite link (or its code) can join with that role. Send the editor link to people who should check items off and comment, and the viewer link to people who should only read. Replacing a code stops it working for new joiners; people who already joined keep access until you remove them below." }))));
+    h("p", { text: "Send an invite link. Editors can make changes. Viewers can only look." }))));
   const grid = h("div", { class: "access-grid" });
-  [["editor", "Editor invite", "Check off, comment, add tasks."], ["viewer", "Viewer invite", "Read only."], ["admin", "Admin code", "Full control, including this page. Share sparingly."]].forEach(([role, label, hint]) => {
+  [["editor", "Editor link", "Can make changes."], ["viewer", "Viewer link", "Can only look."], ["admin", "Admin code", "Full control. Share with care."]].forEach(([role, label, hint]) => {
     const code = codes[role] || "";
     const link = code ? inviteLink(code) : "";
     const linkBox = h("input", { type: "text", id: "link-" + role, readonly: true, value: role === "admin" ? code : link, "aria-label": label, onfocus: e => e.target.select() });
@@ -1349,7 +1380,7 @@ function vAccess(root) {
     copy.addEventListener("click", () => copyText(role === "admin" ? code : link, copy));
     const confirmBox = h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" });
     const regen = h("button", { class: "btn ghost", type: "button", text: code ? "Replace code" : "Create code", onclick: () => {
-      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "Old links stop working for new joiners." : "" }),
+      confirmBox.replaceChildren(h("span", { class: "note", text: code ? "The old link stops working." : "" }),
         h("button", { class: "btn primary", type: "button", text: "Confirm", onclick: async () => {
           try { await S.db.doc("config/codes").set(Object.assign({}, codes, { [role]: newCode() })); logActivity("access", "replaced the " + role + " invite code for"); toast("New " + role + " code created"); }
           catch (e) { toast("Couldn't save the new code."); } } }),
@@ -1375,14 +1406,14 @@ function vAccess(root) {
     panel.append(h("div", { class: "row" }, h("div", { style: "min-width:0" }, h("div", { class: "rt", text: (m.name || "Unnamed") + (m.id === S.uid ? " (you)" : "") }), h("div", { class: "rs", text: "Joined " + (m.at ? new Date(m.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "") })), actions));
   });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "People who joined (" + members.length + ")" }),
-    h("p", { text: "Each device that joined shows up separately. Names are what people typed; they aren't verified." }))), panel);
+    h("p", { text: "Each phone or computer shows up once." }))), panel);
 
   const backup = h("button", { class: "btn", text: "Download a backup (JSON)", onclick: () => {
     const data = { exportedAt: new Date().toISOString(), state: S.state, comments: S.comments, items: S.items, activity: S.activity, users: S.names, members: (S.members || []).map(m => ({ id: m.id, name: m.name, role: m.role, at: m.at })), plan: { META, STEPS, PROPS, DECISIONS, ISSUES } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = h("a", { href: url, download: "trust-tracker-backup-" + todayISO() + ".json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "Plan data" }),
-    h("p", { text: "The steps, properties, findings and schematic come from the plan data file. Loading a new file replaces them for everyone; check-offs, comments and added tasks are kept. Never commit that file to the public repository." }))),
+    h("p", { text: "Load a new plan file to update the wording. Check-offs and comments stay. Never put this file on GitHub." }))),
     h("div", { class: "panel", style: "padding:16px;display:flex;flex-direction:column;gap:12px" }, importInput(), h("div", null, backup)));
 }
 
