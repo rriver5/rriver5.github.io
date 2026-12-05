@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Trust Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 /* Layout: sticky ledger header with tab strip; single content column (max 1120px); detail drawer slides in from the right for any item. */
 :root {
@@ -39,9 +39,10 @@
   --info-soft: #dde8f3;
   --code: #c00000;
   --shadow: 0 1px 2px rgba(21,35,43,.06), 0 8px 24px rgba(21,35,43,.08);
-  --f-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
-  --f-body: "IBM Plex Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --f-display: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-body: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: var(--f-body);
+  --f-code: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r: 12px;
   --code-soft: #fbe7e5;
   --elev: 0 1px 2px rgba(21,35,43,.05), 0 2px 8px rgba(21,35,43,.04);
@@ -66,7 +67,7 @@
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1, h2, h3 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: -.015em; text-wrap: balance; margin: 0; }
 .mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 
 header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; background: color-mix(in srgb, var(--surface) 84%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px); border-bottom: 1px solid var(--line); }
@@ -79,6 +80,12 @@ header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 8; b
 .sync i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); display: inline-block; }
 .sync.live i { background: var(--ok); }
 .sync.ro i { background: var(--warn); }
+.sync.live:not(.ro) { padding: 6px; background: transparent; }
+.sync.live:not(.ro) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.toast { display: flex; align-items: center; gap: 14px; }
+.toast button { background: none; border: 0; color: var(--accent-soft); font: 700 14px var(--f-body); cursor: pointer; padding: 6px 2px; }
+.grab { display: none; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 6px auto 2px; flex: none; }
+.drawer { animation: sheet-in .2s ease-out; }
 nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-bottom: -1px; }
 nav.tabs::-webkit-scrollbar { display: none; }
 nav.tabs a { flex: none; padding: 9px 12px 10px; color: var(--sub); text-decoration: none; font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; }
@@ -146,16 +153,17 @@ main { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-
 .gate b { font-weight: 600; }
 
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.task { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.task { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px dashed var(--line); }
 .task:last-child { border-bottom: 0; }
 .task .t-title { cursor: pointer; min-width: 0; }
 .task .t-title:hover { color: var(--accent); }
 .task .t-who { font-size: 12px; color: var(--faint); }
 .task.done .t-main { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--line); }
 .task .t-side { display: flex; gap: 6px; align-items: center; }
-.cb { appearance: none; width: 18px; height: 18px; margin: 2px 0 0; border: 1.5px solid var(--faint); border-radius: 4px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+.cbwrap { display: grid; place-items: center; margin: -10px; padding: 10px; cursor: pointer; }
+.cb { appearance: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--faint); border-radius: 7px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
 .cb:checked { background: var(--accent); border-color: var(--accent); }
-.cb:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid var(--surface); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.cb:checked::after { content: ""; width: 11px; height: 6px; border: 2px solid var(--surface); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
 .cb:disabled { cursor: default; opacity: .6; }
 .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .add-row input[type="text"] { flex: 1 1 200px; min-width: 0; }
@@ -196,7 +204,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .kv dt { color: var(--faint); }
 .kv dd { margin: 0; min-width: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px; }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px 4px 6px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--surface); }
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; min-height: 40px; padding: 6px 14px 6px 10px; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--surface); }
 .check.on { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .check .dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .7; }
 .check.on .dot { background: currentColor; opacity: 1; }
@@ -256,7 +264,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .sch-scroll { overflow-x: auto; }
 .sch-sel { display: flex; gap: 8px 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 12px; border-radius: 6px; background: var(--accent-soft); font-size: 14px; }
 .sch-sel b { font-weight: 600; }
-.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-mono); font-size: 12.5px; }
+.sch-sel .cd { color: var(--code); font-weight: 700; font-family: var(--f-code); font-size: 12.5px; }
 .sch-canvas svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: var(--f-body); }
 .sch-canvas .fr { fill: none; stroke: var(--line); stroke-width: 1.2; }
 .sch-canvas .fr-l { fill: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: .04em; }
@@ -286,7 +294,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .sch-side h3 { font-size: 17px; }
 .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .codes li { font-size: 13.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
-.codes b, .code-pill { color: var(--code); background: var(--code-soft); font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow-wrap: anywhere; }
+.codes b, .code-pill { color: var(--code); background: var(--code-soft); font-family: var(--f-code); font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 6px; max-width: 100%; overflow-wrap: anywhere; }
 .code-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .code-red { color: var(--code); font-weight: 600; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--sub); align-items: center; }
@@ -296,7 +304,7 @@ textarea { width: 100%; resize: vertical; min-height: 70px; }
 .chev { display: inline-block; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(-45deg); transition: transform .15s; flex: none; margin: 6px 4px 0 2px; }
 .open > .step-head .chev, .open > .prop-top .chev { transform: rotate(45deg); }
 .step-head, .prop-top { cursor: pointer; }
-.tap-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.tap-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 54px; padding: 11px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .tap-row:last-child { border-bottom: 0; }
 .tap-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
 .tap-row .q { font-weight: 500; min-width: 0; }
@@ -308,7 +316,7 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
 .bnav { display: none; }
 .sch-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .zoom { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
-.zoom button { border: 0; background: none; padding: 6px 12px; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--ink); min-width: 40px; }
+.zoom button { border: 0; background: none; padding: 6px 12px; font-size: 17px; font-weight: 600; cursor: pointer; color: var(--ink); min-width: 44px; min-height: 44px; }
 .zoom button + button { border-left: 1px solid var(--line); }
 .zoom .zl { font-size: 12px; font-family: var(--f-mono); color: var(--sub); padding: 6px 8px; min-width: 54px; text-align: center; }
 .sch-scroll { cursor: grab; }
@@ -352,6 +360,9 @@ details.rule p { margin: 0; padding: 0 16px 12px 38px; font-size: 14px; color: v
   .sch-side { padding: 12px; }
   nav.tabs { display: none; }
   .brand-row { padding-block: 8px; }
+  .grab { display: block; }
+  .drawer { top: auto; left: 0; width: 100%; height: min(92%, calc(100% - 24px)); border-left: 0; border-radius: 16px 16px 0 0; animation-name: sheet-up; padding-top: 0; }
+  .d-head { padding-top: 8px; }
   main { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 14; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
@@ -532,10 +543,12 @@ function moreText(short, long) {
 }
 function toggleSet(key, id) { const set = S[key] || (S[key] = new Set()); set.has(id) ? set.delete(id) : set.add(id); render(); }
 function tapKey(el, fn) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.addEventListener("click", fn); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(e); } }); return el; }
-function toast(msg) {
+function toast(msg, action) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
-  const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t);
-  clearTimeout(S.toastT); S.toastT = setTimeout(() => t.remove(), 2600);
+  const t = h("div", { class: "toast", role: "status" }, h("span", { text: msg }),
+    action ? h("button", { type: "button", text: action.label, onclick: () => { t.remove(); action.fn(); } }) : null);
+  document.body.append(t);
+  clearTimeout(S.toastT); S.toastT = setTimeout(() => t.remove(), action ? 4500 : 2600);
 }
 function statusChip(status, overdue) {
   if (overdue && status !== "done") return h("span", { class: "chip overdue", text: "Overdue" });
@@ -563,9 +576,11 @@ function logActivity(target, text) {
   if (!S.db || S.readOnly) return;
   S.db.collection("activity").add({ at: Date.now(), by: S.uid, target, text }).catch(() => {});
 }
-function toggleDone(id) {
+function toggleDone(id, quiet) {
+  if (S.readOnly || !S.db) { guard(); return; }
   const done = !isDone(id);
   setState(id, { done }, (done ? "checked off" : "reopened"));
+  if (!quiet) toast(done ? "Checked off" : "Reopened", { label: "Undo", fn: () => toggleDone(id, true) });
 }
 function addComment(target, text) {
   if (!guard()) return Promise.resolve(false);
@@ -629,11 +644,11 @@ function renderChrome() {
   const me = document.getElementById("me"); me.replaceChildren();
   if (S.uid) me.append(h("span", { text: (S.names[S.uid] && S.names[S.uid].name) || S.email || "" }), h("button", { class: "btn ghost", style: "padding:3px 8px;font-size:13px", onclick: () => openProfile(), text: "Profile" }));
 }
-window.addEventListener("hashchange", () => { renderChrome(); render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { closeDrawer(); renderChrome(); render(); window.scrollTo(0, 0); });
 
 function render() {
   if (!S.ready) return;
-  const v = curView(); const root = document.getElementById("view"); root.replaceChildren();
+  const v = curView(); const root = document.getElementById("view"); root.replaceChildren(); root.style.paddingBottom = "";
   if (S.live && S.readOnly) root.append(h("div", { class: "banner", text: "You have view-only access. Ask an admin to move you to the editors list to check items off and comment." }));
   ({ access: vAccess, schematic: vSchematic, review: vReview, overview: vOverview, steps: vSteps, timeline: vTimeline, properties: vProps, decisions: vDecisions, manual: vManual, team: vTeam, activity: vActivity })[v](root);
 }
@@ -696,6 +711,8 @@ function vSchematic(root) {
   if (view[3]) root.append(h("div", { class: "panel", style: "padding:12px 16px;font-size:14px" }, view[3]));
 
   const hi = view[2]; const dimmed = id => hi && !hi.includes(id);
+  // on a phone, tapping a box while zoomed out zooms in around it
+  const zoomToward = cx => { if (innerWidth > 640 || (S.sch.z || 1) >= 0.75) return; S.sch.z = 1; S.sch.ratio = (cx + 6) / 1182; };
   const svg = sv("svg", { viewBox: "-6 -6 1182 618", role: "img", "aria-label": (META.title || "Trust") + " structure diagram", class: S.sch.codes ? "" : "hidecodes" });
   SCH_FRAMES.forEach(f => { svg.append(sv("rect", { class: "fr", x: f[1], y: f[2], width: f[3], height: f[4], rx: 6, "stroke-dasharray": f[0] === "future" ? "6 4" : null }),
     sv("text", { class: "fr-l", x: f[0] === "vsg" ? f[1] + f[3] - 10 : f[1] + 10, y: f[2] + 16, "text-anchor": f[0] === "vsg" ? "end" : "start" }, f[5])); });
@@ -711,7 +728,7 @@ function vSchematic(root) {
     g.append(sv("polyline", { class: "ed" + (e.teal ? " teal" : "") + (e.dash ? " dash" : ""), points: e.pts.map(p => p.join(",")).join(" "), "marker-end": "url(#arr)", style: "color:" + (e.teal ? "var(--accent)" : "var(--ink)") }));
     g.append(sv("polyline", { points: e.pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "transparent", "stroke-width": 14 }));
     g.append(sv("text", { class: "el", x: e.lx, y: e.ly + 10 }, e.label), sv("text", { class: "cd", x: e.lx, y: e.ly + 24 }, e.code));
-    g.addEventListener("click", () => { S.sch.sel = e.id; S.sch.sheet = true; render(); });
+    g.addEventListener("click", () => { S.sch.sel = e.id; S.sch.sheet = true; zoomToward(e.lx + 60); render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = e.id; render(); } });
     svg.append(g);
   });
@@ -728,12 +745,13 @@ function vSchematic(root) {
     const ss = schSchemStatus(n);
     if (ss.step) g.append(sv("circle", { class: "sdot", cx: n.x + n.w - 8, cy: n.y + 8, r: 6, fill: DOT[ss.step] }));
     if (ss.issues) { const cx = n.x + 10, cy = n.y + 8; g.append(sv("circle", { class: "iss", cx, cy, r: 8 }), sv("text", { class: "iss-t", x: cx, y: cy + 3.5, "text-anchor": "middle" }, String(ss.issues))); }
-    g.addEventListener("click", () => { S.sch.sel = n.id; S.sch.sheet = true; render(); });
+    g.addEventListener("click", () => { S.sch.sel = n.id; S.sch.sheet = true; zoomToward(n.x + n.w / 2); render(); });
     g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); S.sch.sel = n.id; render(); } });
     svg.append(g);
   });
   const sel0 = schItem(S.sch.sel) || SCH_NODES[1];
   const phone = innerWidth <= 640 || innerHeight <= 520, base = phone ? 760 : 0;
+  const autoFit = S.sch.z == null && base && innerWidth <= 640;
   if (S.sch.z == null) S.sch.z = 1;
   const z = S.sch.z;
   if (base) svg.style.minWidth = Math.round(base * z) + "px"; svg.style.width = Math.round(100 * z) + "%";
@@ -746,7 +764,7 @@ function vSchematic(root) {
   const endDrag = () => { if (drag && drag.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; scroller.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => scroller.removeEventListener("click", stop, { capture: true }), 0); } drag = null; scroller.classList.remove("dragging"); };
   scroller.addEventListener("pointerup", endDrag); scroller.addEventListener("pointerleave", endDrag);
   const zoomTo = nz => { const sc = document.querySelector(".sch-scroll"); if (sc) S.sch.ratio = (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth; S.sch.z = Math.max(0.3, Math.min(2.5, nz)); render(); };
-  const fitZ = () => { const w = (document.querySelector(".sch-scroll") || {}).clientWidth || innerWidth; return base ? w / base : 1; };
+  const fitZ = () => { const w = (document.querySelector(".sch-scroll") || {}).clientWidth || innerWidth; return base ? Math.floor(w) / base : 1; };
   const zoomBar = h("div", { class: "sch-tools" }, h("span", { class: "note", text: phone ? "Drag sideways to move. Tap a box for its codes." : "Click a box or arrow for its codes. Drag to move when zoomed." }),
     h("div", { class: "zoom", role: "group", "aria-label": "Zoom" },
       h("button", { type: "button", "aria-label": "Zoom out", text: "−", onclick: () => zoomTo(z / 1.25) }),
@@ -774,29 +792,30 @@ function vSchematic(root) {
     right.append(ul); }
   right.append(h("div", { style: "display:flex;gap:8px;align-items:center" }, h("button", { class: "btn primary", text: "Comment on this", onclick: () => openDrawer(it.id) }), cmtChip(it.id)));
   root.append(h("div", { class: "sch-wrap" }, canvas, side));
+  if (autoFit) { const fz = Math.min(1, scroller.clientWidth / base); S.sch.z = fz; svg.style.minWidth = Math.floor(base * fz) + "px"; svg.style.width = Math.round(100 * fz) + "%"; const zl = canvas.querySelector(".zl"); if (zl) zl.textContent = Math.round(fz * 100) + "%"; }
   if (S.sch.ratio != null) { scroller.scrollLeft = S.sch.ratio * scroller.scrollWidth - scroller.clientWidth / 2; S.sch.sx = scroller.scrollLeft; S.sch.ratio = null; }
   else if (S.sch.sx) scroller.scrollLeft = S.sch.sx;
   if (S.sch.sheet) {
     const closeSheet = () => { S.sch.sheet = false; render(); };
     const sheet = h("div", { class: "sch-sheet", role: "region", "aria-label": "Selected piece", "aria-live": "polite" },
       h("div", { class: "sh-top" }, h("h3", { text: it.title || it.label }), h("button", { class: "btn ghost", type: "button", "aria-label": "Close", style: "padding:2px 8px", onclick: closeSheet, text: "✕" })),
-      h("div", { class: "code-pills" }, it.codes.map(c => h("span", { class: "code-pill", text: c[0] }))),
       h("p", { text: it.desc }),
-      h("div", { class: "eyebrow", text: "What each code means" }),
+      h("div", { class: "eyebrow", text: "Tax code" }),
       h("ul", { class: "codes" }, it.codes.map(c => h("li", null, h("b", { text: c[0] }), c[1]))),
       h("div", { class: "sh-actions" },
         h("button", { class: "btn", type: "button", text: "Linked steps & findings (" + links.length + ")", onclick: () => { S.sch.sheet = false; render(); const d = document.getElementById("sch-detail"); if (d) d.scrollIntoView({ block: "start" }); } }),
         h("button", { class: "btn primary", type: "button", text: "Comment", onclick: () => openDrawer(it.id) })));
     root.append(sheet); scroller.classList.add("has-sheet");
+    root.style.paddingBottom = (innerWidth <= 640 ? "60vh" : "");
     // keep the clicked shape visible above the sheet
     requestAnimationFrame(() => { if (getComputedStyle(sheet).display === "none") return;
       const el = svg.querySelector(".nd.sel"); if (!el) return;
-      let r = el.getBoundingClientRect(); const sr = sheet.getBoundingClientRect();
+      let r = el.getBoundingClientRect(); const sr = { top: sheet.offsetTop, left: sheet.offsetLeft, height: sheet.offsetHeight };   // resting position, ignoring the slide-in animation
       if (sr.height >= innerHeight * 0.9) {   // side panel (landscape)
         const limitX = sr.left - 12;
         if (r.right > limitX) { scroller.scrollLeft += r.right - limitX; S.sch.sx = scroller.scrollLeft; }
         if (r.top < 8) window.scrollBy(0, r.top - 8); else if (r.bottom > innerHeight - 8) window.scrollBy(0, r.bottom - innerHeight + 8);
-      } else { const limit = innerHeight - sr.height - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
+      } else { const limit = sr.top - 12; if (r.bottom > limit) window.scrollBy(0, r.bottom - limit); } });
   }
 }
 
@@ -918,7 +937,7 @@ function taskRow(t) {
   const d = isDone(t.id); const s = st(t.id);
   const meta = [t.who, t.due ? "Due " + fmtDate(t.due) : null, d && s.by !== undefined ? "Done by " + nameOf(s.by) : null].filter(Boolean).join(" · ");
   return h("li", { class: "task" + (d ? " done" : "") },
-    h("input", { type: "checkbox", class: "cb", checked: d, disabled: S.readOnly, "aria-label": "Done: " + t.title, onchange: () => toggleDone(t.id) }),
+    h("label", { class: "cbwrap" }, h("input", { type: "checkbox", class: "cb", checked: d, disabled: S.readOnly, "aria-label": "Done: " + t.title, onchange: () => toggleDone(t.id) })),
     h("div", { class: "t-title", onclick: () => openDrawer(t.id) }, h("div", { class: "t-main", text: t.title }), meta ? h("div", { class: "t-who", text: meta }) : null),
     h("div", { class: "t-side" }, t.custom ? h("span", { class: "chip", text: "Added" }) : null, cmtChip(t.id)));
 }
@@ -1049,12 +1068,18 @@ function openDrawer(id) {
   const post = h("button", { class: "btn primary", type: "submit", disabled: S.readOnly, text: "Post comment" });
   const form = h("form", { class: "d-sec", onsubmit: e => { e.preventDefault(); const v = ta.value.trim(); if (!v) return; post.disabled = true;
     addComment(id, v).then(ok => { post.disabled = false; if (ok) ta.value = ""; }); } }, ta, h("div", null, post));
-  const drawer = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "d-title" },
+  const drawer = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "d-title" }, h("div", { class: "grab" }),
     h("div", { class: "d-head" }, h("div", { style: "min-width:0" }, h("div", { class: "eyebrow", id: "d-kind" }), title), h("button", { class: "btn ghost", "aria-label": "Close", onclick: closeDrawer, text: "✕" })),
     h("div", { class: "d-body" }, h("div", { class: "d-sec", id: "d-info" }), ctrl,
       h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "Comments" }), thread, form),
       h("div", { class: "d-sec" }, h("div", { class: "eyebrow", text: "History" }), h("div", { id: "d-hist", class: "note" }))));
   root.append(scrim, drawer);
+  // swipe down on the handle or header to close (phone sheet)
+  let y0 = null, dy = 0;
+  const startSwipe = e => { if (innerWidth > 640) return; y0 = e.touches[0].clientY; dy = 0; drawer.style.transition = "none"; };
+  const moveSwipe = e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); drawer.style.transform = "translateY(" + dy + "px)"; };
+  const endSwipe = () => { if (y0 == null) return; y0 = null; drawer.style.transition = "transform .18s ease-out"; if (dy > 90) { drawer.style.transform = "translateY(100%)"; setTimeout(closeDrawer, 170); } else drawer.style.transform = ""; };
+  drawer.querySelectorAll(".grab, .d-head").forEach(el => { el.addEventListener("touchstart", startSwipe, { passive: true }); el.addEventListener("touchmove", moveSwipe, { passive: true }); el.addEventListener("touchend", endSwipe); });
   buildDrawerInfo(id); buildDrawerControls(id); refreshDrawer();
   setTimeout(() => drawer.querySelector(".d-head button").focus(), 0);
 }
