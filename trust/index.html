@@ -6,12 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Trust Tracker</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0a2a5e">
+<meta name="theme-color" content="#f5f5f7">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Trust Tracker">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -418,6 +418,21 @@ img { max-width: 100%; }
 .dialog { position: fixed; inset: 0; display: grid; place-items: center; z-index: 25; padding: 16px; }
 .dialog .panel { max-width: 420px; width: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow); }
 
+/* Lighter look: light header, rounder cards. Matches the app screens loaded from the private database. */
+:root { --bg: #f5f5f7; --surface-2: #ececf0; --ink: #1d1d1f; --sub: #63636a; --faint: #86868b; --line: #e3e3e8; --accent: #0066cc; --accent-soft: #e5f0fb; --info: #0066cc; --info-soft: #e5f0fb; --r: 16px; --brand: #f5f5f7; --on-brand: #1d1d1f; --elev: none; }
+header.top { background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: saturate(1.5) blur(20px); backdrop-filter: saturate(1.5) blur(20px); box-shadow: none; border-bottom: 1px solid var(--line); }
+.brand p, .who, nav.tabs a { color: var(--sub); }
+.who .btn.ghost:hover, .sync { background: var(--surface-2); }
+nav.tabs a .ct { color: var(--faint); }
+nav.tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.sync.live i { background: #30a950; }
+.panel { border-color: transparent; }
+.btn { border-radius: 12px; }
+/* App screens: a sandboxed frame that fills the space between the header and the bottom bar. */
+#xframe { display: none; border: 0; width: 100%; background: var(--bg); }
+body.xview #xframe { display: block; position: fixed; left: 0; right: 0; top: var(--hdr, 0px); height: calc(100% - var(--hdr, 0px) - var(--bn, 0px)); z-index: 3; }
+body.xview main { display: none; }
+.msheet { max-height: 82vh; overflow-y: auto; }
 </style>
 
 </head>
@@ -436,6 +451,7 @@ img { max-width: 100%; }
 </header>
 <div id="gate"></div>
 <main id="view" hidden></main>
+<iframe id="xframe" title="App screens" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
 <div id="drawer-root"></div>
 <nav class="bnav" id="bnav" aria-label="Main"></nav>
 
@@ -610,28 +626,89 @@ function deleteItem(id) { if (!guard()) return; S.db.collection("items").doc(id)
 const VIEWS_ADMIN = [["access", "Access & data"]];
 const VIEWS_BASE = [["overview", "Overview"], ["schematic", "Schematic"], ["review", "Review"], ["steps", "12 Steps"], ["timeline", "Timeline"], ["properties", "Properties"], ["decisions", "Decisions"], ["manual", "Family manual"], ["team", "Team"], ["activity", "Activity"]];
 let VIEWS = VIEWS_BASE;
-function curView() { const v = location.hash.slice(1); return VIEWS.some(x => x[0] === v) ? v : "overview"; }
+/* App screens (optional). An admin can load a private "app pack" into the database: extra screens that run in a
+   sandboxed frame. The pack names its tabs; this page only hosts them and saves what they ask to save. */
+let PACK = null, PACK_AT = 0;
+const XP = "x-";
+const XF = { ready: false, tab: null };
+function isX(v) { return !!PACK && v.startsWith(XP); }
+function setViews() {
+  const x = PACK ? PACK.tabs.map(t => [XP + t[0], t[1]]) : [];
+  const base = VIEWS_BASE.map(v => [v[0], (PACK && PACK.labels && PACK.labels[v[0]]) || v[1]]);
+  VIEWS = x.concat(base, S.role === "admin" ? VIEWS_ADMIN : []);
+}
+function setPack(p, at) {
+  const ok = p && p.kind === "app-pack" && Array.isArray(p.tabs) && p.tabs.length && typeof p.html === "string";
+  if (ok && at && at === PACK_AT) return;
+  PACK = ok ? p : null; PACK_AT = ok ? (at || 0) : 0; XF.ready = false; XF.tab = null;
+  const f = document.getElementById("xframe"); if (f) f.removeAttribute("srcdoc");
+  setViews(); if (S.ready) rerender();
+}
+function curView() { const v = location.hash.slice(1); return VIEWS.some(x => x[0] === v) ? v : (PACK ? XP + PACK.tabs[0][0] : "overview"); }
+function xState() { const o = {}; for (const k in S.state) if (k.startsWith(XP)) o[k.slice(XP.length)] = S.state[k].v; return o; }
+function xLocal() { try { return JSON.parse(localStorage.getItem("trust-x-local") || "{}") || {}; } catch (e) { return {}; } }
+function xSummary() {
+  try {
+    const all = STEPS.flatMap(stepTasks), open = openIssues();
+    return { tasksDone: all.filter(isDone).length, tasksAll: all.length, stepsDone: STEPS.filter(s => stepStatus(s) === "done").length, stepsAll: STEPS.length,
+      openDecisions: DECISIONS.filter(d => !st(d.id).decision || st(d.id).decision === "open").length, openIssues: open.length, critical: open.filter(i => i.sev === "critical").length };
+  } catch (e) { return null; }
+}
+function xPost(m) { const f = document.getElementById("xframe"); if (f && f.contentWindow) f.contentWindow.postMessage(Object.assign({ kvx: 1 }, m), "*"); }
+function xInfo() { return { state: xState(), summary: xSummary(), readOnly: !!S.readOnly, role: S.role || "", name: (S.names[S.uid] && S.names[S.uid].name) || "" }; }
+function sizeFrame() {
+  const hd = document.querySelector("header.top"), bn = document.getElementById("bnav");
+  document.body.style.setProperty("--hdr", (hd ? hd.getBoundingClientRect().bottom : 0) + "px");
+  document.body.style.setProperty("--bn", (bn && !bn.hidden && getComputedStyle(bn).display !== "none" ? bn.offsetHeight : 0) + "px");
+}
+function showFrame(tab) {
+  const f = document.getElementById("xframe");
+  if (!f.hasAttribute("srcdoc")) { XF.ready = false; f.setAttribute("srcdoc", PACK.html); }
+  XF.tab = tab; sizeFrame();
+  if (XF.ready) xPost({ t: "route", tab });
+}
+window.addEventListener("resize", () => { if (document.body.classList.contains("xview")) sizeFrame(); });
+window.addEventListener("message", e => {
+  const f = document.getElementById("xframe"), m = e.data;
+  if (!PACK || !f || e.source !== f.contentWindow || !m || m.kvx !== 1) return;
+  if (m.t === "ready") { XF.ready = true; xPost(Object.assign({ t: "init", tab: XF.tab, local: xLocal() }, xInfo())); }
+  else if (m.t === "nav") { if (typeof m.view === "string" && VIEWS.some(v => v[0] === m.view)) location.hash = m.view; }
+  else if (m.t === "local") { try { const j = JSON.stringify(m.value || {}); if (j.length < 20000) localStorage.setItem("trust-x-local", j); } catch (err) {} }
+  else if (m.t === "set") {
+    if (typeof m.key !== "string" || !/^[a-z0-9-]{1,40}$/.test(m.key)) return;
+    let j; try { j = JSON.stringify(m.value); } catch (err) { return; }
+    if (j === undefined || j.length > 20000 || !guard()) return;
+    const id = XP + m.key, next = { v: JSON.parse(j), by: S.uid, at: Date.now() };
+    S.state[id] = next;
+    chains[id] = (chains[id] || Promise.resolve()).then(() => S.db.collection("state").doc(id).set(next)).catch(onWriteError);
+  }
+});
 const ICONS = {
   overview: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10", schematic: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   steps: "M9 6h12M9 12h12M9 18h12M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5", review: "M12 3l10 18H2zM12 10v5M12 18v.5",
   more: "M5 12h.01M12 12h.01M19 12h.01", timeline: "M12 3v18M7 7h5M12 12h5M7 17h5", properties: "M3 21V10l9-6 9 6v11M9 21v-6h6v6", decisions: "M9 18l-5-5 1.5-1.5L9 15l9.5-9.5L20 7z",
   manual: "M4 4h11a3 3 0 013 3v13H7a3 3 0 01-3-3zM4 17a3 3 0 013-3h11", team: "M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M2 20c0-3 3-5 6-5s6 2 6 5M16 15c3 0 6 2 6 5", activity: "M3 12h4l3-8 4 16 3-8h4", access: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" };
-function icon(name) { return sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: ICONS[name] || ICONS.more })); }
+function icon(name) { const xt = PACK && name.startsWith(XP) && PACK.tabs.find(t => XP + t[0] === name); if (xt && xt[2]) return sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: xt[2] }));
+  return sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: ICONS[name] || ICONS.more })); }
 function openMore() {
   const root = document.getElementById("drawer-root"); root.replaceChildren();
   const close = () => root.replaceChildren(); const cur = curView();
-  const list = VIEWS.filter(v => !["overview", "schematic", "steps", "review"].includes(v[0]));
+  const list = VIEWS.filter(v => !bnavMain().includes(v[0]));
   root.append(h("div", { class: "scrim", onclick: close }), h("div", { class: "msheet", role: "dialog", "aria-label": "More sections" }, h("div", { class: "grab" }),
     list.map(([id, label]) => h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null, onclick: close }, icon(id), label))));
 }
+function bnavMain() { return PACK && Array.isArray(PACK.main) ? PACK.main.map(x => XP + x).filter(x => VIEWS.some(v => v[0] === x)).slice(0, 4) : ["overview", "schematic", "steps", "review"]; }
 function renderBnav() {
   const nav = document.getElementById("bnav"); if (!nav) return; nav.replaceChildren();
-  const cur = curView(); const main = ["overview", "schematic", "steps", "review"];
+  const cur = curView(); const main = bnavMain();
   const labels = { overview: "Home", schematic: "Schematic", steps: "Steps", review: "Review" };
+  VIEWS.forEach(v => { if (v[0].startsWith(XP)) labels[v[0]] = v[1]; });
   main.forEach(id => { const a = h("a", { href: "#" + id, "aria-current": id === cur ? "page" : null }, icon(id), labels[id]);
     if (id === "review") { const n = openIssues().filter(i => i.sev === "critical").length; if (n) a.append(h("span", { class: "badge", text: n })); }
     nav.append(a); });
-  nav.append(h("button", { type: "button", "aria-current": main.includes(cur) ? null : "page", onclick: openMore }, icon("more"), "More"));
+  const more = h("button", { type: "button", "aria-current": main.includes(cur) ? null : "page", onclick: openMore }, PACK && PACK.moreIcon ? sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.9", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, sv("path", { d: PACK.moreIcon })) : icon("more"), (PACK && PACK.moreLabel) || "More");
+  if (!main.includes("review")) { const n = openIssues().filter(i => i.sev === "critical").length; if (n) more.append(h("span", { class: "badge", text: n })); }
+  nav.append(more);
 }
 function renderChrome() {
   if (!S.ready) return;
@@ -647,9 +724,9 @@ function renderChrome() {
   const sync = document.getElementById("sync");
   sync.className = "sync " + (S.live ? (S.readOnly ? "ro" : "live") : "");
   sync.lastChild.textContent = !S.live ? "Connecting…" : (S.readOnly ? "View only" : "Live · saved for everyone");
-  document.getElementById("hdr-title").textContent = META.title || "Trust Tracker";
+  document.getElementById("hdr-title").textContent = (PACK && PACK.name) || META.title || "Trust Tracker";
   document.getElementById("hdr-sub").textContent = META.subtitle || "";
-  document.title = (META.title || "Trust") + " Tracker";
+  document.title = (PACK && PACK.name) || (META.title || "Trust") + " Tracker";
   const me = document.getElementById("me"); me.replaceChildren();
   if (S.uid) me.append(h("span", { text: (S.names[S.uid] && S.names[S.uid].name) || S.email || "" }), h("button", { class: "btn ghost", style: "padding:3px 8px;font-size:13px", onclick: () => openProfile(), text: "Profile" }));
 }
@@ -658,6 +735,8 @@ window.addEventListener("hashchange", () => { closeDrawer(); renderChrome(); ren
 function render() {
   if (!S.ready) return;
   const v = curView(); const root = document.getElementById("view"); root.replaceChildren(); root.style.paddingBottom = "";
+  document.body.classList.toggle("xview", isX(v));
+  if (isX(v)) { showFrame(v.slice(XP.length)); return; }
   if (S.live && S.readOnly) root.append(h("div", { class: "banner", text: "You have view-only access. Ask an admin to move you to the editors list to check items off and comment." }));
   ({ access: vAccess, schematic: vSchematic, review: vReview, overview: vOverview, steps: vSteps, timeline: vTimeline, properties: vProps, decisions: vDecisions, manual: vManual, team: vTeam, activity: vActivity })[v](root);
 }
@@ -1225,8 +1304,9 @@ function refreshDrawer() {
 
 /* ================= Boot (Firebase: anyone with the link + an invite code) ================= */
 let rT = null;
-function rerender() { clearTimeout(rT); rT = setTimeout(() => { renderChrome(); render(); refreshDrawer(); }, 30); }
+function rerender() { clearTimeout(rT); rT = setTimeout(() => { renderChrome(); render(); refreshDrawer(); if (PACK && XF.ready) xPost(Object.assign({ t: "state" }, xInfo())); }, 30); }
 function gate(...kids) {
+  document.body.classList.remove("xview");
   const g = document.getElementById("gate"); g.replaceChildren(h("div", { class: "gate-card panel" }, ...kids)); g.hidden = false;
   document.getElementById("view").hidden = true; document.getElementById("tabs").replaceChildren();
   document.getElementById("sync").hidden = true; document.getElementById("me").replaceChildren();
@@ -1280,7 +1360,7 @@ async function tryJoin(name, code) {
 }
 
 const unsubs = [];
-function teardown() { while (unsubs.length) { try { unsubs.pop()(); } catch (e) {} } S.ready = false; S.live = false; S.db = null; closeDrawer(); }
+function teardown() { while (unsubs.length) { try { unsubs.pop()(); } catch (e) {} } S.ready = false; S.live = false; S.db = null; closeDrawer(); setPack(null); document.body.classList.remove("xview"); }
 
 async function startSession(u) {
   teardown();
@@ -1291,7 +1371,13 @@ async function startSession(u) {
   if (!me) return joinScreen();
   if (urlCode()) clearUrlCode();
   S.role = me.role; S.readOnly = S.role === "viewer"; S.db = db;
-  VIEWS = S.role === "admin" ? VIEWS_BASE.concat(VIEWS_ADMIN) : VIEWS_BASE;
+  setViews();
+  const loadPack = async snap => {
+    if (!snap.exists) return setPack(null);
+    const d = snap.data(); let txt = d.text || "";
+    try { for (let i = 1; i < (d.of || 1); i++) { const part = await db.doc("plan/app-" + i).get(); txt += part.data().text; } setPack(JSON.parse(txt), d.at || 1); } catch (e) { setPack(null); }
+  };
+  try { await loadPack(await db.doc("plan/app-0").get()); } catch (e) {}
 
   let firstPlan = true;
   await new Promise(resolve => {
@@ -1308,6 +1394,7 @@ async function startSession(u) {
   });
   if (!S.ready && S.role !== "admin") return;
 
+  unsubs.push(db.doc("plan/app-0").onSnapshot(loadPack, () => {}));
   const timer = setTimeout(() => { if (!S.live) { S.live = true; renderChrome(); } }, 10000);
   const onErr = e => { console.warn(e); clearTimeout(timer); S.live = true; renderChrome(); };
   const ready = () => { clearTimeout(timer); S.live = true; };
@@ -1340,9 +1427,20 @@ function openProfile() {
 
 function importInput() {
   const st = h("p", { class: "note", role: "status" });
-  const inp = h("input", { type: "file", id: "plan-file", accept: "application/json,.json", "aria-label": "Plan data file", onchange: async e => {
+  const inp = h("input", { type: "file", id: "plan-file", accept: "application/json,.json", "aria-label": "Plan data or app screens file", onchange: async e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     try { const txt = await f.text(); const p = JSON.parse(txt);
+      if (p && p.kind === "app-pack") {
+        if (!Array.isArray(p.tabs) || typeof p.html !== "string") throw new Error("not an app screens file");
+        if (txt.length > 6000000) throw new Error("file is too large");
+        st.textContent = "Loading…";
+        const parts = []; for (let i = 0; i < txt.length; i += 700000) parts.push(txt.slice(i, i + 700000));
+        const at = Date.now();
+        for (let i = parts.length - 1; i >= 0; i--) await S.db.doc("plan/app-" + i).set({ text: parts[i], part: i, of: parts.length, at, by: S.uid, name: f.name });
+        logActivity("plan", "loaded the app screens file " + f.name + " into");
+        st.textContent = "Loaded " + f.name + ".";
+        e.target.value = ""; return;
+      }
       if (!Array.isArray(p.STEPS) || !p.META) throw new Error("not a plan file");
       if (txt.length > 900000) throw new Error("file is too large");
       st.textContent = "Loading…";
@@ -1405,7 +1503,7 @@ function vAccess(root) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
     const a = h("a", { href: url, download: "trust-tracker-backup-" + todayISO() + ".json" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); } });
   root.append(h("div", { class: "section-head" }, h("div", null, h("h3", { style: "font-size:16px", text: "Plan data" }),
-    h("p", { text: "Load a new plan file to update the wording. Check-offs and comments stay. Never put this file on GitHub." }))),
+    h("p", { text: "Load a new plan file to update the wording, or an app screens file to update the extra screens. Check-offs and comments stay. Never put these files on GitHub." }))),
     h("div", { class: "panel", style: "padding:16px;display:flex;flex-direction:column;gap:12px" }, importInput(), h("div", null, backup)));
 }
 

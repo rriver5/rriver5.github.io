@@ -7,7 +7,7 @@ There are three invite codes, one per role:
 - **Viewer:** read only.
 - **Admin:** everything, plus the **Access & data** page.
 
-**This repository is public.** The app code here contains no client information. The plan itself (steps, properties, values, findings, schematic) lives only in your private Firebase database, loaded from the `trust-plan-data.json` file you keep on your own computer. **Never commit that file.**
+**This repository is public.** The app code here contains no client information. The plan itself (steps, properties, values, findings, schematic) lives only in your private Firebase database, loaded from the `trust-plan-data.json` file you keep on your own computer. The optional app screens load the same way from `trust-app-pack.json`. **Never commit either file.**
 
 Setup takes about 15 minutes, and Firebase's free plan is plenty for this.
 
@@ -53,6 +53,13 @@ Merge the branch with the `trust/` folder into the branch GitHub Pages serves (u
 ## 8. Join as admin and load the plan
 1. Open `https://rriver5.github.io/trust/`, enter your name and your **admin** code.
 2. You'll see **Load the plan**: choose `trust-plan-data.json`.
+
+## 8b. Load the app screens (optional)
+The tracker can also host extra private screens (for example Home, Properties, Taxes and Cash). They come in a second file, `trust-app-pack.json`, which you also keep on your own computer and **never commit**.
+1. Open **Access & data** (in the menu at the bottom right on a phone).
+2. Under **Plan data**, choose `trust-app-pack.json`.
+
+The screens appear for everyone right away and become the first tabs. They run in a sandboxed frame: they can't read anything else on this site, and what people type there (numbers, check-offs) is saved through the same invite-code rules as the rest of the tracker. To update the screens, load a newer file the same way.
 
 ## 9. Invite people
 In **Access & data**, copy the **editor** or **viewer** invite link and send it. The link carries the code, so people only type their name. You can also send the bare code; they'd open `https://rriver5.github.io/trust/` and type it in.
