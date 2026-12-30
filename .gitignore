@@ -1,3 +1,4 @@
 # Private client data: never commit
 trust-plan-data*.json
 *backup*.json
+trust-app-pack*.json
